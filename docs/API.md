@@ -232,7 +232,7 @@ write-protected disk Copy fails: say so.
 
 A window where the user goes through the drives and folders and picks a file to open, or a
 folder and a name to save as. It is not part of DeOSmsx: it is C code of the SDK
-([src/fpick.c](../src/fpick.c), [include/fpick.h](../include/fpick.h), about 3.5 KB) built into
+([src/fpick.c](../src/fpick.c), [include/fpick.h](../include/fpick.h), about 3 KB) built into
 the application. To use it, put in the application's folder a `.c` file with the one line
 `#include "fpick.c"` (the Makefile looks in `src/`), and give the application `DXA_TEXT`.
 
@@ -313,6 +313,9 @@ have your application open a type of file, add a line and copy the `.DXA` next t
 
 - Use the SDCC options of the [Makefile](../Makefile) (`-mz80 --opt-code-size`, the code at
   `8010h`, the data at `B000h`). Avoid `printf`, `malloc` and floating point: they are large.
+- Short of room? `--max-allocs-per-node 200000` makes SDCC try harder: about 6% less code
+  (Note Pad: 500 bytes), and a build of about a minute. Origins kept in static variables
+  (`ox + x`) make drawing code shorter than `EV.x + x` in every call.
 - With SDCC 4.6, `memmove` and `strncpy` expanded in line were seen to compute a wrong
   length in some functions: write a small loop instead.
 - Keep `EV_DRAW` fast. Redraw only what changed (`d_win_redraw` with a rectangle).

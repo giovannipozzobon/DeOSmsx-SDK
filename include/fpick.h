@@ -1,7 +1,7 @@
 /* fpick.h -- the file chooser of the SDK of DeOSmsx: a window of the
  * application where the user moves through the drives and folders and picks
  * a file to open, or a folder and a name to save as. It is C code compiled
- * into the application (src/fpick.c, about 3.5 KB of code), not part of
+ * into the application (src/fpick.c, about 3 KB of code), not part of
  * DeOSmsx: put in the application's folder a .c file with the one line
  * #include "fpick.c" (Note Pad: apps/notepad/fpick_np.c). The entries of the folder go in a buffer of the application,
  * 21 bytes each (a buffer of 2 KB: 97 entries; a folder that has more shows

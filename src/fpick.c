@@ -216,71 +216,99 @@ static uint8_t activate(uint8_t r)
 /* drawing                                                                   */
 /* ------------------------------------------------------------------------ */
 
+/* the content's origin while drawing: the helpers below add it (shorter
+   calls than d_fill(EV.x + ...)) */
+static int16_t ox, oy;
+
+static void fill(int16_t x, int16_t y, int16_t w, int16_t h, uint8_t c)
+{
+    d_fill(ox + x, oy + y, w, h, c);
+}
+
+static void frame(int16_t x, int16_t y, int16_t w, int16_t h)
+{
+    d_frame(ox + x, oy + y, w, h, C_BLACK);
+}
+
+/* black text, bold or not: the x after it (relative) */
+static int16_t text(int16_t x, int16_t y, const char *t, uint8_t bold)
+{
+    d_style(bold);
+    x = d_text(ox + x, oy + y, t, C_BLACK) - ox;
+    d_style(0);
+    return x;
+}
+
+/* the thumb of the scroll bar: its top (relative to the list) and height */
+static int16_t th;
+static int16_t thumb(uint8_t m)
+{
+    th = LIST_H * ROWS / m;
+    if (th < 6)
+        th = 6;
+    return (int16_t)((uint16_t)(LIST_H - th) * top / (uint8_t)(m - ROWS));
+}
+
 static void button(uint8_t b)
 {
     static const char * const label[3] = { "Drive", "Cancel", 0 };
-    const char *s = label[b] ? label[b] : (mode == FP_SAVE ? "Save" : "Open");
-    int16_t x = EV.x + btn_x[b], y = EV.y + BTN_Y, w = btn_w[b];
-    d_fill(x, y, w, BTN_H, C_WHITE);
-    d_frame(x, y, w, BTN_H, C_BLACK);
+    const char *t = label[b] ? label[b] : (mode == FP_SAVE ? "Save" : "Open");
+    int16_t x = btn_x[b], w = btn_w[b];
+    fill(x, BTN_Y, w, BTN_H, C_WHITE);
+    frame(x, BTN_Y, w, BTN_H);
     if (b == 2)
-        d_frame(x + 1, y + 1, w - 2, BTN_H - 2, C_BLACK);
-    d_text(x + (w - (int16_t)d_textwidth(s)) / 2, y + 3, s, C_BLACK);
+        frame(x + 1, BTN_Y + 1, w - 2, BTN_H - 2);
+    text(x + (w - (int16_t)d_textwidth(t)) / 2, BTN_Y + 3, t, 0);
 }
 
 static void draw(void)
 {
-    int16_t x = EV.x, y = EV.y, ty;
+    int16_t ty;
     uint8_t i, r, m = rows();
     const char *p = folder;
 
-    d_fill(x, y, CW, CH, C_WHITE);
+    ox = EV.x;
+    oy = EV.y;
+    fill(0, 0, CW, CH, C_WHITE);
     /* the folder: its end, if it is too long */
+    d_style(TS_BOLD);
     while (d_textwidth(p) > CW - 4 && p[1])
         p++;
-    d_style(TS_BOLD);
-    d_text(x + 2, y + 2, p, C_BLACK);
-    d_style(0);
-    d_hline(x, y + PATH_H - 1, CW, C_BLACK);
+    text(2, 2, p, TS_BOLD);
+    fill(0, PATH_H - 1, CW, 1, C_BLACK);
 
     /* the list */
-    d_frame(x, y + LIST_Y - 1, CW, LIST_H + 2, C_BLACK);
-    d_vline(x + LW, y + LIST_Y, LIST_H, C_BLACK);
+    frame(0, LIST_Y - 1, CW, LIST_H + 2);
+    fill(LW, LIST_Y, 1, LIST_H, C_BLACK);
     if (err)
-        d_text(x + 4, y + LIST_Y + 1, "This folder cannot be read.", C_BLACK);
-    for (i = 0; i < ROWS; i++) {
+        text(4, LIST_Y + 1, "This folder cannot be read.", 0);
+    for (i = 0, ty = LIST_Y; i < ROWS; i++, ty += ROW_H) {
         r = (uint8_t)(top + i);
-        ty = y + LIST_Y + i * ROW_H;
         if (r >= m)
             break;
         if (r == cur)
-            d_fill(x + 1, ty, LW - 1, ROW_H, C_ORANGE);
+            fill(1, ty, LW - 1, ROW_H, C_ORANGE);
         if (is_dir(r)) {
             strcpy(tmp, up && !r ? ".." : entry(r)->name);
             strcat(tmp, "\\");
-            d_style(TS_BOLD);
-            d_text(x + 4, ty + 1, tmp, C_BLACK);
-            d_style(0);
+            text(4, ty + 1, tmp, TS_BOLD);
         } else {
-            d_text(x + 4, ty + 1, entry(r)->name, C_BLACK);
+            text(4, ty + 1, entry(r)->name, 0);
         }
     }
     /* the scroll bar: a black thumb when the list is longer */
     if (m > ROWS) {
-        int16_t th = LIST_H * ROWS / m, tt;
-        if (th < 6)
-            th = 6;
-        tt = (int16_t)((uint16_t)(LIST_H - th) * top / (uint8_t)(m - ROWS));
-        d_fill(x + LW + 2, y + LIST_Y + tt + 1, SB_W - 4, th - 2, C_BLACK);
+        ty = thumb(m);
+        fill(LW + 2, LIST_Y + ty + 1, SB_W - 4, th - 2, C_BLACK);
     }
 
     /* the name */
-    d_text(x + 3, y + FIELD_Y + 2, "Name:", C_BLACK);
-    d_frame(x + FIELD_X, y + FIELD_Y, FIELD_W, 12, C_BLACK);
+    text(3, FIELD_Y + 2, "Name:", 0);
+    frame(FIELD_X, FIELD_Y, FIELD_W, 12);
     if (fresh && name[0])
-        d_fill(x + FIELD_X + 2, y + FIELD_Y + 2, (int16_t)d_textwidth(name) + 2, 8, C_ORANGE);
-    ty = d_text(x + FIELD_X + 3, y + FIELD_Y + 2, name, C_BLACK);
-    d_vline(ty + 1, y + FIELD_Y + 2, 8, C_ORANGE);
+        fill(FIELD_X + 2, FIELD_Y + 2, (int16_t)d_textwidth(name) + 2, 8, C_ORANGE);
+    ty = text(FIELD_X + 3, FIELD_Y + 2, name, 0);
+    fill(ty + 1, FIELD_Y + 2, 1, 8, C_ORANGE);
 
     for (i = 0; i < 3; i++)
         button(i);
@@ -357,9 +385,7 @@ static uint8_t click(void)
             pick(i);
         } else if (m > ROWS) {
             /* the scroll bar: a page up or down */
-            int16_t th = LIST_H * ROWS / m;
-            int16_t tt = (int16_t)((uint16_t)(LIST_H - (th < 6 ? 6 : th)) * top / (uint8_t)(m - ROWS));
-            if (y - LIST_Y < tt)
+            if (y - LIST_Y < thumb(m))
                 top = top > ROWS ? (uint8_t)(top - ROWS) : 0;
             else
                 top = top + 2 * ROWS < m ? (uint8_t)(top + ROWS) : (uint8_t)(m - ROWS);
