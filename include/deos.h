@@ -33,7 +33,11 @@
  * come as keys (K_OPEN...) while the application's window is on top.
  * API 6 (DeOSmsx 0.8) added File > Save and DXA_DOC: File > Open, Save
  * and Edit > Cut, Copy, Paste, Select all come as keys (K_SAVE, K_CUT...);
- * the clipboard is the text file CLIP.TXT next to DEOS.COM.
+ * the clipboard is the text file CLIP.TXT next to DEOS.COM. DeOSmsx 0.9
+ * added File > Save as (K_SAVEAS), for DXA_DOC too; and the file chooser,
+ * C code of the SDK compiled into the application (fpick.h).
+ * A window opened during an event (not in dxa_init) is drawn only where
+ * d_win_redraw asks: ask for all of it.
  */
 #ifndef DEOS_H
 #define DEOS_H
@@ -136,6 +140,7 @@ typedef struct {
 #define K_TRASH     0x14        /* File > Move to Trash (CTRL+T) */
 /* a DXA_DOC application (API 6) */
 #define K_SAVE      0x13        /* File > Save (CTRL+S) */
+#define K_SAVEAS    0x05        /* File > Save as... (CTRL+E) */
 #define K_CUT       0x18        /* Edit > Cut (CTRL+X; the SELECT key too) */
 #define K_COPY      0x03        /* Edit > Copy (CTRL+C) */
 #define K_PASTE     0x16        /* Edit > Paste (CTRL+V) */

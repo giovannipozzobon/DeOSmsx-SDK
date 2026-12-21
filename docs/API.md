@@ -1,4 +1,4 @@
-# DeOSmsx application API (API 6, DeOSmsx 0.8)
+# DeOSmsx application API (API 6, DeOSmsx 0.9)
 
 This is the reference for writing DeOSmsx applications (`.DXA` files) in C with SDCC.
 The declarations are in [include/deos.h](../include/deos.h) and
@@ -42,7 +42,7 @@ void dxa_event(void) { switch (EV.type) { case EV_DRAW: ...; } }
 | `DXA_DA` | a desk accessory (a small tool) |
 | `DXA_TEXT` | it takes typing: while its window is on top, SPACE and the cursor keys are keys, not the pointer (hold CODE to move the pointer) |
 | `DXA_FILES` | API 5: *File > Open*, *New folder*, *Rename* and *Move to Trash* come to it as the keys `K_OPEN`, `K_NEWDIR`, `K_RENAME`, `K_TRASH` while its window is on top, and are enabled |
-| `DXA_DOC` | API 6: a document editor: *File > Open* and *Save* and *Edit > Cut, Copy, Paste, Select all* come to it as the keys `K_OPEN`, `K_SAVE`, `K_CUT`, `K_COPY`, `K_PASTE`, `K_SELALL` while its window is on top, and are enabled |
+| `DXA_DOC` | API 6: a document editor: *File > Open*, *Save* (and *Save as*, from DeOSmsx 0.9) and *Edit > Cut, Copy, Paste, Select all* come to it as the keys `K_OPEN`, `K_SAVE`, `K_SAVEAS`, `K_CUT`, `K_COPY`, `K_PASTE`, `K_SELALL` while its window is on top, and are enabled |
 
 ### The `.DXA` header (made by `src/dxa_crt0.s`)
 
@@ -95,7 +95,7 @@ only inside `cx, cy, cw, ch` if drawing is slow: the rest is clipped anyway.
 | `K_RIGHT`, `K_LEFT`, `K_UP`, `K_DOWN` | 1Ch–1Fh |
 | `K_DEL` | 7Fh |
 | `K_OPEN`, `K_NEWDIR`, `K_RENAME`, `K_TRASH` | `DXA_FILES` only (CTRL+O, N, R, T) |
-| `K_OPEN`, `K_SAVE`, `K_CUT`, `K_COPY`, `K_PASTE`, `K_SELALL` | `DXA_DOC` only (CTRL+O, S, X, C, V, A); the SELECT key also gives `K_CUT` |
+| `K_OPEN`, `K_SAVE`, `K_SAVEAS`, `K_CUT`, `K_COPY`, `K_PASTE`, `K_SELALL` | `DXA_DOC` only (CTRL+O, S, E, X, C, V, A); the SELECT key also gives `K_CUT`; `K_SAVEAS` comes from DeOSmsx 0.9 |
 
 A CTRL+letter that is not the shortcut of an enabled menu item comes to the application as
 its control code (1–26). SHIFT is not part of the key: read it from the keyboard matrix of the
@@ -154,6 +154,10 @@ application's memory. "Error" values are the MSX-DOS 2 error codes unless said o
 | `void d_win_close(uint8_t win)` | close it (the last one ends the application) |
 | `void d_win_title(uint8_t win, const char *title)` | a new title (at most 23 characters) |
 | `void d_win_redraw(uint8_t win, int16_t x, int16_t y, int16_t w, int16_t h)` | draw this part of the content again (relative to the content; w or h 0 = all of it) |
+
+A window opened in `dxa_init` is drawn whole. A window opened later, during an event, is
+drawn only where `d_win_redraw` asks: call `d_win_redraw(win, 0, 0, 0, 0)` after opening it.
+Every event names its window in `EV.win`: an application with two windows looks at it first.
 
 ### Dialogs (they wait for the user)
 
@@ -224,6 +228,51 @@ The clipboard is a plain text file, `CLIP.TXT` next to `DEOS.COM` (`CLIP_FILE`; 
 `d_load`; so every application shares it, and it stays after DeOSmsx quits. On a
 write-protected disk Copy fails: say so.
 
+### The file chooser (`fpick`, DeOSmsx 0.9)
+
+A window where the user goes through the drives and folders and picks a file to open, or a
+folder and a name to save as. It is not part of DeOSmsx: it is C code of the SDK
+([src/fpick.c](../src/fpick.c), [include/fpick.h](../include/fpick.h), about 3.5 KB) built into
+the application. To use it, put in the application's folder a `.c` file with the one line
+`#include "fpick.c"` (the Makefile looks in `src/`), and give the application `DXA_TEXT`.
+
+- **The window:** the folder on top, then its folders (first, in bold, with `\`; `..` goes up)
+  and files, with a scroll bar. Under them are the name field and the buttons *Drive*,
+  *Cancel* and *Open* or *Save*.
+- **The mouse:** a click picks an entry; a double click opens a folder or takes a file.
+- **The keys:** the cursor keys move, HOME goes to the first entry and CLS to the last; RETURN
+  opens the folder or takes the name. Typing writes the name: it replaces a name the chooser
+  put there.
+
+```c
+#include "fpick.h"
+
+/* File > Open: the entries of the folder go in a buffer (21 bytes each) */
+fp_open(FP_OPEN, "Open", "A:\\", "", buf, sizeof(buf));
+
+void dxa_event(void) {
+    if (fp_win != WIN_NONE && EV.win == fp_win) {
+        if (fp_event() == FP_DONE) {
+            /* fp_path: "A:\DIR\NAME.EXT"; if it is right: */
+            fp_close();
+        }
+        return;
+    }
+    ...
+}
+```
+
+| Function | |
+|---|---|
+| `uint8_t fp_open(uint8_t mode, const char *title, const char *folder, const char *name, void *buf, uint16_t size)` | opens the chooser on `folder` (`"A:\DIR\"`) with `name` in the field. Mode `FP_OPEN` or `FP_SAVE`, which names the button. The entries go in `buf` (`size` bytes, 21 each; a folder with more shows the first ones). 0 = no window |
+| `uint8_t fp_event(void)` | every event of `fp_win`: `FP_NONE`, `FP_DONE` (the file is in `fp_path`) or `FP_CANCEL` (the window has closed) |
+| `void fp_close(void)` | closes it. After `FP_DONE` the window stays open, so the application can say what is wrong (no such file, too long) and let the user choose again |
+
+The chooser does not check that the file is there, and it adds no extension: the application
+does both (Note Pad adds `.TXT` and asks before it replaces a file). The buffer is used only
+while the chooser is open: it may be memory the application uses for something else, such as
+the room after a text.
+
 ## 5. File types: TYPES.CFG
 
 `TYPES.CFG` (next to `DEOS.COM`, plain text) says which icon a file shows and what opens it:
@@ -245,7 +294,7 @@ have your application open a type of file, add a line and copy the `.DXA` next t
 
 - **Compatibility:** the API only grows: new functions are added at the end of the jump table,
   and the old ones never change. An application built with this SDK runs on DeOSmsx 0.8 and
-  later. An older DeOSmsx refuses it with a message, because the header says API 6.
+  later (*Save as* reaches it from 0.9). An older DeOSmsx refuses it with a message, because the header says API 6.
 
 | API | DeOSmsx | Added |
 |---|---|---|
@@ -255,6 +304,7 @@ have your application open a type of file, add a line and copy the `.DXA` next t
 | 4 | 0.6 | `d_read` |
 | 5 | 0.7 | `d_dir`, `d_fop`, `d_open`, `DXA_FILES` |
 | 6 | 0.8 | *File > Save*, `DXA_DOC` (File and Edit menus as keys), the clipboard `CLIP.TXT` |
+| 6 | 0.9 | *File > Save as* (`K_SAVEAS`); in the SDK, the file chooser `fpick` |
 
 - **Checking the version:** an application that can do without a newer function may check
   `api_version()` before calling it.

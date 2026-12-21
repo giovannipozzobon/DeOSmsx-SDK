@@ -15,12 +15,15 @@ This repository has everything needed to build them:
 ```
 include/deos.h      the SDK: types, events, keys, colours, flags
 include/deosapi.h   the API functions (a jump table at 0103h of DEOS.COM)
+include/fpick.h     the file chooser (Open, Save as), built into an application
 src/dxa_crt0.s      the header and start-up of an application
+src/fpick.c         the file chooser's code
 tools/ihx2com.py    SDCC's output -> .DXA (and a check of the memory limits)
 tools/run.sh        DeOSmsx in openMSX
 docs/API.md         the reference: memory, events, every function
 examples/hello/     a window, drawing, clicks, keys, a timer
 examples/dirlist/   a folder as a list: d_dir, d_open, d_fop, the File menu
+examples/pick/      the file chooser (fpick): pick a file, see its size, open it
 bin/                DeOSmsx itself, ready to run (see "Licences")
 Makefile
 ```

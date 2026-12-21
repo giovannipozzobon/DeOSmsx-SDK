@@ -19,7 +19,7 @@ PY      = python3
 BUILD   = build
 OBJ     = $(BUILD)/obj
 
-CFLAGS  = -mz80 --std-c11 --opt-code-size -Iinclude
+CFLAGS  = -mz80 --std-c11 --opt-code-size -Iinclude -Isrc
 LDFLAGS = -mz80 --no-std-crt0 --code-loc 0x8010 --data-loc 0xB000
 CRT0    = $(OBJ)/dxa_crt0.rel
 
@@ -38,7 +38,7 @@ define APP_RULES
 $(2)_SRC = $$(wildcard $(1)/*.c)
 $(2)_REL = $$(patsubst $(1)/%.c,$(OBJ)/$(2)/%.rel,$$($(2)_SRC))
 
-$(OBJ)/$(2)/%.rel: $(1)/%.c include/deos.h include/deosapi.h
+$(OBJ)/$(2)/%.rel: $(1)/%.c include/deos.h include/deosapi.h include/fpick.h src/fpick.c
 	mkdir -p $(OBJ)/$(2)
 	$(CC) $(CFLAGS) -c $$< -o $$@
 
