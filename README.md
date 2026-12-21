@@ -2,8 +2,8 @@
 
 Write applications for **DeOSmsx**, a graphical desktop operating system for MSX2 (in the
 manner of GEOS and the Amiga Workbench).
-- **The desktop:** windows, menus, icons, drag and drop, a Trash, a RAM disk, a file manager
-  and a Markdown reader.
+- **The desktop:** windows, menus, icons, drag and drop, a Trash, a RAM disk, a file manager,
+  a text editor with a clipboard and a Markdown reader.
 - **Under it:** it runs on MSX-DOS 2 or Nextor, in SCREEN 6 (512×212, 4 colours).
 
 Applications are `.DXA` files written in C with [SDCC](https://sdcc.sourceforge.net/).
@@ -95,7 +95,7 @@ The rules, in short (all of them in [docs/API.md](docs/API.md)):
 
 `bin/VERSION` is the version of DeOSmsx in `bin/`; `API_VERSION` in `include/deos.h` the API.
 The API only grows, so applications built with an older SDK keep working on a newer DeOSmsx.
-An application built with this SDK needs DeOSmsx 0.7 or later. The history is in
+An application built with this SDK needs DeOSmsx 0.8 or later. The history is in
 [docs/API.md](docs/API.md#6-versions).
 
 ## Licences

@@ -19,7 +19,7 @@
         .area   _HEADER (ABS)
         .org    0x8000
         .ascii  "DXA1"
-        .db     5, 0                ; API 5
+        .db     6, 0                ; API 6
         .dw     start
         .dw     _dxa_event
         .dw     _dxa_info

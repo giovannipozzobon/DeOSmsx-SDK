@@ -1,4 +1,4 @@
-# DeOSmsx application API (API 5, DeOSmsx 0.7)
+# DeOSmsx application API (API 6, DeOSmsx 0.8)
 
 This is the reference for writing DeOSmsx applications (`.DXA` files) in C with SDCC.
 The declarations are in [include/deos.h](../include/deos.h) and
@@ -42,6 +42,7 @@ void dxa_event(void) { switch (EV.type) { case EV_DRAW: ...; } }
 | `DXA_DA` | a desk accessory (a small tool) |
 | `DXA_TEXT` | it takes typing: while its window is on top, SPACE and the cursor keys are keys, not the pointer (hold CODE to move the pointer) |
 | `DXA_FILES` | API 5: *File > Open*, *New folder*, *Rename* and *Move to Trash* come to it as the keys `K_OPEN`, `K_NEWDIR`, `K_RENAME`, `K_TRASH` while its window is on top, and are enabled |
+| `DXA_DOC` | API 6: a document editor: *File > Open* and *Save* and *Edit > Cut, Copy, Paste, Select all* come to it as the keys `K_OPEN`, `K_SAVE`, `K_CUT`, `K_COPY`, `K_PASTE`, `K_SELALL` while its window is on top, and are enabled |
 
 ### The `.DXA` header (made by `src/dxa_crt0.s`)
 
@@ -93,7 +94,13 @@ only inside `cx, cy, cw, ch` if drawing is slow: the rest is clipped anyway.
 | `K_INS` | 12h |
 | `K_RIGHT`, `K_LEFT`, `K_UP`, `K_DOWN` | 1Ch–1Fh |
 | `K_DEL` | 7Fh |
-| `K_OPEN`, `K_NEWDIR`, `K_RENAME`, `K_TRASH` | `DXA_FILES` only |
+| `K_OPEN`, `K_NEWDIR`, `K_RENAME`, `K_TRASH` | `DXA_FILES` only (CTRL+O, N, R, T) |
+| `K_OPEN`, `K_SAVE`, `K_CUT`, `K_COPY`, `K_PASTE`, `K_SELALL` | `DXA_DOC` only (CTRL+O, S, X, C, V, A); the SELECT key also gives `K_CUT` |
+
+A CTRL+letter that is not the shortcut of an enabled menu item comes to the application as
+its control code (1–26). SHIFT is not part of the key: read it from the keyboard matrix of the
+BIOS, `!(*(volatile uint8_t *)0xFBEB & 1)` (NEWKEY row 6, bit 0), as Note Pad does to select.
+
 
 The timer counts frames: 50 a second on a PAL MSX, 60 on an NTSC one. It stops while a menu
 or a dialog is open.
@@ -116,7 +123,7 @@ application's memory. "Error" values are the MSX-DOS 2 error codes unless said o
 
 | Function | |
 |---|---|
-| `uint8_t api_version(void)` | the API version of the running DeOSmsx (5 for 0.7) |
+| `uint8_t api_version(void)` | the API version of the running DeOSmsx (6 for 0.8) |
 | `void d_exit(void)` | end the application after this event |
 | `void d_home(char *path)` | the folder of `DEOS.COM`, e.g. `"A:\DEOS\"` (ends with `\`; give 80 bytes) |
 | `void d_arg(char *path)` | API 2: the document the application was started with (a double click on a file whose type, in `TYPES.CFG`, names this application), `""` if none (80 bytes) |
@@ -210,6 +217,13 @@ on the `EV_TICK` (see [examples/dirlist](../examples/dirlist)).
 Errors: 1–15 are the TCP/IP UNAPI codes (`NET_NO_NETWORK` = 2), plus `NET_NO_DRIVER`,
 `NET_TIMEOUT`, `NET_NOT_FOUND`.
 
+### The clipboard (API 6)
+
+The clipboard is a plain text file, `CLIP.TXT` next to `DEOS.COM` (`CLIP_FILE`; the folder is
+`d_home`), with CR LF at the end of the lines. Copy writes it with `d_save`, Paste reads it with
+`d_load`; so every application shares it, and it stays after DeOSmsx quits. On a
+write-protected disk Copy fails: say so.
+
 ## 5. File types: TYPES.CFG
 
 `TYPES.CFG` (next to `DEOS.COM`, plain text) says which icon a file shows and what opens it:
@@ -230,8 +244,8 @@ have your application open a type of file, add a line and copy the `.DXA` next t
 ## 6. Versions
 
 - **Compatibility:** the API only grows: new functions are added at the end of the jump table,
-  and the old ones never change. An application built with this SDK runs on DeOSmsx 0.7 and
-  later. An older DeOSmsx refuses it with a message, because the header says API 5.
+  and the old ones never change. An application built with this SDK runs on DeOSmsx 0.8 and
+  later. An older DeOSmsx refuses it with a message, because the header says API 6.
 
 | API | DeOSmsx | Added |
 |---|---|---|
@@ -240,6 +254,7 @@ have your application open a type of file, add a line and copy the `.DXA` next t
 | 3 | 0.4 | the network |
 | 4 | 0.6 | `d_read` |
 | 5 | 0.7 | `d_dir`, `d_fop`, `d_open`, `DXA_FILES` |
+| 6 | 0.8 | *File > Save*, `DXA_DOC` (File and Edit menus as keys), the clipboard `CLIP.TXT` |
 
 - **Checking the version:** an application that can do without a newer function may check
   `api_version()` before calling it.

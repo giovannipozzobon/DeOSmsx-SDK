@@ -31,13 +31,16 @@
  * d_open (a file opened as a double click opens it). With DXA_FILES the
  * commands Open, New folder, Rename and Move to Trash of the File menu
  * come as keys (K_OPEN...) while the application's window is on top.
+ * API 6 (DeOSmsx 0.8) added File > Save and DXA_DOC: File > Open, Save
+ * and Edit > Cut, Copy, Paste, Select all come as keys (K_SAVE, K_CUT...);
+ * the clipboard is the text file CLIP.TXT next to DEOS.COM.
  */
 #ifndef DEOS_H
 #define DEOS_H
 
 #include <stdint.h>
 
-#define API_VERSION 5
+#define API_VERSION 6
 
 /* d_time, d_settime (API 2) */
 typedef struct {
@@ -84,6 +87,8 @@ extern char dxa_free[];
                                    while its window is on top, not the pointer */
 #define DXA_FILES   0x04        /* takes File > Open, New folder, Rename and Move to
                                    Trash as the keys K_OPEN... (API 5) */
+#define DXA_DOC     0x08        /* takes File > Open, Save and Edit > Cut, Copy, Paste,
+                                   Select all as the keys K_OPEN, K_SAVE, K_CUT... (API 6) */
 
 typedef struct {
     uint8_t flags;
@@ -129,6 +134,15 @@ typedef struct {
 #define K_NEWDIR    0x0E        /* File > New folder... (CTRL+N) */
 #define K_RENAME    0x12        /* File > Rename... (CTRL+R; also INS) */
 #define K_TRASH     0x14        /* File > Move to Trash (CTRL+T) */
+/* a DXA_DOC application (API 6) */
+#define K_SAVE      0x13        /* File > Save (CTRL+S) */
+#define K_CUT       0x18        /* Edit > Cut (CTRL+X; the SELECT key too) */
+#define K_COPY      0x03        /* Edit > Copy (CTRL+C) */
+#define K_PASTE     0x16        /* Edit > Paste (CTRL+V) */
+#define K_SELALL    0x01        /* Edit > Select all (CTRL+A) */
+/* the clipboard: the file CLIP.TXT next to DEOS.COM (d_home), plain text
+   with CR LF (Note Pad, API 6) */
+#define CLIP_FILE   "CLIP.TXT"
 
 /* the 4 colours of SCREEN 6 */
 #define C_DESK      0           /* grey-blue */
