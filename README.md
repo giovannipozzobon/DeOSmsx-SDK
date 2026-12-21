@@ -91,6 +91,8 @@ The rules, in short (all of them in [docs/API.md](docs/API.md)):
   applications (a memory mapper expansion: Mega-Mapper, PicoVerse...).
 - **Installing:** copy `bin/DEOS.COM`, `bin/DEOS.SYS`, `bin/*.DXA`, `bin/TYPES.CFG` and your
   `.DXA` files into the same folder of the disk.
+  `DEOS.COM` and `DEOS.SYS` go together: since 0.10 DeOSmsx refuses a `DEOS.SYS` of another
+  version (*"DEOS.SYS is of another version than DEOS.COM"*).
 - **Starting:** type `DEOS` there. *DeOS > Quit to MSX-DOS* goes back.
 - **Mouse:** a mouse in port 1 or 2, a joystick, or the cursor keys.
 
