@@ -1,0 +1,46 @@
+/* the API jump table of DeOSmsx (docs/API.md) -- do not edit */
+#ifndef DEOS_API_GEN_H
+#define DEOS_API_GEN_H
+
+#include <stdint.h>
+
+#define api_version ((uint8_t (*)(void))0x0103)
+#define d_fill ((void (*)(int16_t x, int16_t y, int16_t w, int16_t h, uint8_t colour))0x0106)
+#define d_frame ((void (*)(int16_t x, int16_t y, int16_t w, int16_t h, uint8_t colour))0x0109)
+#define d_hline ((void (*)(int16_t x, int16_t y, int16_t w, uint8_t colour))0x010C)
+#define d_vline ((void (*)(int16_t x, int16_t y, int16_t h, uint8_t colour))0x010F)
+#define d_xorframe ((void (*)(int16_t x, int16_t y, int16_t w, int16_t h))0x0112)
+#define d_text ((int16_t (*)(int16_t x, int16_t y, const char *s, uint8_t colour))0x0115)
+#define d_textwidth ((uint16_t (*)(const char *s))0x0118)
+#define d_style ((void (*)(uint8_t style))0x011B)
+#define d_icon ((void (*)(uint8_t icon, int16_t x, int16_t y))0x011E)
+#define d_win_open ((uint8_t (*)(int16_t x, int16_t y, int16_t w, int16_t h, const char *title))0x0121)
+#define d_win_close ((void (*)(uint8_t win))0x0124)
+#define d_win_title ((void (*)(uint8_t win, const char *title))0x0127)
+#define d_win_redraw ((void (*)(uint8_t win, int16_t x, int16_t y, int16_t w, int16_t h))0x012A)
+#define d_message ((void (*)(const char *title, const char *text))0x012D)
+#define d_confirm ((uint8_t (*)(const char *title, const char *text))0x0130)
+#define d_ask ((uint8_t (*)(const char *title, const char *text, char *field))0x0133)
+#define d_exit ((void (*)(void))0x0136)
+#define d_load ((uint16_t (*)(const char *path, void *buf, uint16_t max))0x0139)
+#define d_save ((uint8_t (*)(const char *path, const void *buf, uint16_t len))0x013C)
+#define d_home ((void (*)(char *path))0x013F)
+#define d_beep ((void (*)(uint8_t sound))0x0142)
+#define d_timer ((void (*)(uint8_t win, uint8_t frames))0x0145)
+#define d_time ((void (*)(dt_t *t))0x0148)
+#define d_settime ((uint8_t (*)(const dt_t *t))0x014B)
+#define d_arg ((void (*)(char *path))0x014E)
+#define d_net_state ((uint8_t (*)(void))0x0151)
+#define d_net_info ((void (*)(char *s))0x0154)
+#define d_dns ((uint8_t (*)(const char *name, uint8_t *ip))0x0157)
+#define d_tcp_open ((uint8_t (*)(const uint8_t *ip, uint16_t port))0x015A)
+#define d_tcp_send ((uint8_t (*)(uint8_t conn, const void *data, uint16_t len))0x015D)
+#define d_tcp_recv ((uint16_t (*)(uint8_t conn, void *buf, uint16_t max))0x0160)
+#define d_tcp_close ((void (*)(uint8_t conn))0x0163)
+#define d_ntp ((uint8_t (*)(void))0x0166)
+#define d_read ((uint16_t (*)(const char *path, void *buf, uint16_t max, dfile_t *f))0x0169)
+#define d_dir ((uint16_t (*)(const char *folder, dentry_t *buf, uint16_t max))0x016C)
+#define d_fop ((void (*)(uint8_t op, const char *src, const char *dst))0x016F)
+#define d_open ((void (*)(const char *path))0x0172)
+
+#endif

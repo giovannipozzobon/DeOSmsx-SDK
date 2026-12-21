@@ -1,0 +1,184 @@
+/* deos.h -- the SDK of DeOSmsx: what a DeOSmsx application (.DXA) uses
+ * (docs/API.md).
+ *
+ * An application is written in C for SDCC (-mz80) and linked after
+ * src/dxa_crt0.s with --code-loc 0x8010 --data-loc 0xB000. It defines:
+ *
+ *     const dxa_info_t dxa_info = { DXA_DA, "Name" };
+ *     void dxa_init(void)  { ... d_win_open(...) ... }
+ *     void dxa_event(void) { switch (EV.type) { ... } }
+ *
+ * dxa_init runs once after loading (open the windows there). dxa_event runs
+ * for every event, described in EV. Draw only on EV_DRAW, inside EV.x, y,
+ * w, h (the content of the window, in screen coordinates; DeOSmsx has set
+ * the clipping); to change what is shown call d_win_redraw and draw it on
+ * the EV_DRAW that follows. The application ends with its last window, or
+ * with d_exit().
+ * The API functions (deosapi.h, made from src/core/api.txt) are called
+ * through a jump table at 0103h; their strings and buffers may be anywhere
+ * in the application's memory. API 2 (DeOSmsx 0.3) added d_beep, d_timer
+ * (EV_TICK), d_time, d_settime and d_arg (the document to open: an
+ * application named in TYPES.CFG starts with the file double-clicked).
+ * API 3 (DeOSmsx 0.4) added the network (a TCP/IP UNAPI driver): d_net_state,
+ * d_net_info, d_dns, d_tcp_open/send/recv/close and d_ntp. They wait (DNS,
+ * opening) but d_tcp_recv does not: call it on EV_TICK. The connections of
+ * an application that ends are closed by DeOSmsx.
+ * API 4 (DeOSmsx 0.6) added d_read: part of a file, from f->pos (f->size
+ * comes back), for files larger than the application's memory.
+ * API 5 (DeOSmsx 0.7) added d_dir (the entries of a folder), d_fop (copy,
+ * new folder, rename, Trash, delete: done with the dialogs of DeOSmsx right
+ * after the event; see the result with a later event, e.g. d_timer) and
+ * d_open (a file opened as a double click opens it). With DXA_FILES the
+ * commands Open, New folder, Rename and Move to Trash of the File menu
+ * come as keys (K_OPEN...) while the application's window is on top.
+ */
+#ifndef DEOS_H
+#define DEOS_H
+
+#include <stdint.h>
+
+#define API_VERSION 5
+
+/* d_time, d_settime (API 2) */
+typedef struct {
+    uint16_t year;              /* 1980-2079 */
+    uint8_t month, day;         /* 1-12, 1-31 */
+    uint8_t wday;               /* 0 = Sunday */
+    uint8_t hour, min, sec;
+} dt_t;
+
+/* d_read (API 4): where to read; the size of the file comes back */
+typedef struct {
+    uint32_t pos;
+    uint32_t size;
+} dfile_t;
+
+/* d_dir (API 5): an entry of a folder */
+typedef struct {
+    char name[13];              /* "NAME.EXT" */
+    uint8_t attr;               /* DA_DIR = a folder */
+    uint32_t size;
+    uint16_t date;              /* MSX-DOS: year-1980 << 9 | month << 5 | day */
+} dentry_t;
+#define DA_DIR      0x10
+
+/* d_fop (API 5): src is a full path (A:\DIR\NAME), dst a folder that ends
+   with a backslash (A:\DIR\ ) */
+#define DFOP_MOVE   1           /* src into folder dst (the same drive) */
+#define DFOP_COPY   2           /* src into folder dst (a folder with all it holds) */
+#define DFOP_TRASH  3           /* src to the Trash */
+#define DFOP_RENAME 5           /* src: asks the new name */
+#define DFOP_NEWDIR 6           /* a new folder in dst: asks its name */
+#define DFOP_DELETE 9           /* src deleted for ever: asks first */
+#define DFOP_DIR    0x80        /* | the op: src is a folder */
+
+#include "deosapi.h"
+
+/* the memory after the application's code, free up to AFFFh (src/dxa_crt0.s) */
+extern char dxa_free[];
+#define DXA_FREE_END ((char *)0xB000)
+
+/* dxa_info.flags */
+#define DXA_DA      0x01        /* a desk accessory */
+#define DXA_TEXT    0x02        /* takes typing: SPACE and the cursor keys are keys
+                                   while its window is on top, not the pointer */
+#define DXA_FILES   0x04        /* takes File > Open, New folder, Rename and Move to
+                                   Trash as the keys K_OPEN... (API 5) */
+
+typedef struct {
+    uint8_t flags;
+    const char *name;
+} dxa_info_t;
+
+extern const dxa_info_t dxa_info;
+void dxa_init(void);
+void dxa_event(void);
+
+/* events: EV.type */
+#define EV_DRAW     1           /* draw inside EV.x, y, w, h (the content, screen coordinates) */
+#define EV_CLICK    2           /* left press at EV.x, y (relative to the content); EV.dbl */
+#define EV_KEY      3           /* EV.key typed: a character, 8 BS, 13 RETURN, 1Ch-1Fh cursor */
+#define EV_CLOSE    4           /* window EV.win is closing */
+#define EV_TICK     5           /* the timer of window EV.win (d_timer, API 2) */
+
+typedef struct {
+    uint8_t type;
+    uint8_t win;
+    int16_t x, y, w, h;
+    uint8_t key;
+    uint8_t dbl;
+    int16_t cx, cy, cw, ch;     /* EV_DRAW: the part to draw again (inside x, y, w, h) */
+} ev_t;
+
+#define EV (*(volatile ev_t *)0xC000)
+
+/* keys */
+#define K_BS        8
+#define K_RETURN    13
+#define K_RIGHT     0x1C
+#define K_LEFT      0x1D
+#define K_UP        0x1E
+#define K_DOWN      0x1F
+#define K_HOME      0x0B
+#define K_CLS       0x0C
+#define K_INS       0x12
+#define K_DEL       0x7F
+#define K_TAB       0x09
+/* the File menu for a DXA_FILES application (CTRL + the letter of the item) */
+#define K_OPEN      0x0F        /* File > Open (CTRL+O) */
+#define K_NEWDIR    0x0E        /* File > New folder... (CTRL+N) */
+#define K_RENAME    0x12        /* File > Rename... (CTRL+R; also INS) */
+#define K_TRASH     0x14        /* File > Move to Trash (CTRL+T) */
+
+/* the 4 colours of SCREEN 6 */
+#define C_DESK      0           /* grey-blue */
+#define C_BLACK     1
+#define C_WHITE     2
+#define C_ORANGE    3
+
+/* d_style */
+#define TS_BOLD     1
+#define TS_UNDERLINE 2
+
+#define TEXT_H      8           /* height of the system font */
+#define WIN_NONE    0xFF
+
+/* d_icon: the system icons (32 x 16) */
+#define ICON_FLOPPY     0
+#define ICON_HARDDISK   1
+#define ICON_RAMDISK    2
+#define ICON_TRASH      3
+#define ICON_TRASH_FULL 4
+#define ICON_FOLDER     5
+#define ICON_PARENT     6
+#define ICON_FILE       7
+#define ICON_TEXT       8
+#define ICON_PROGRAM    9
+#define ICON_APP        10
+#define ICON_PICTURE    11
+
+/* d_beep: the system sounds (nothing when they are off in the settings) */
+#define SND_CLICK   1
+#define SND_ALERT   2
+#define SND_ASK     3
+#define SND_TRASH   4
+
+/* the network (API 3). d_net_state: */
+#define NET_NONE        0       /* no TCP/IP UNAPI driver */
+#define NET_DOWN        1       /* a driver, no network */
+#define NET_READY       2
+/* the results of d_dns, d_tcp_send, d_ntp: 0 = done, 1-15 = the TCP/IP
+   UNAPI error codes, or */
+#define NET_OK          0
+#define NET_NO_NETWORK  2
+#define NET_NO_DRIVER   0x80
+#define NET_TIMEOUT     0x81
+#define NET_NOT_FOUND   0x82
+/* d_tcp_recv: the other side closed and everything was read */
+#define NET_CLOSED      0xFFFF
+
+/* the window around a content of w x h (frame 1, title bar 11) */
+#define WIN_W(w)    ((w) + 2)
+#define WIN_H(h)    ((h) + 12)
+
+#endif

@@ -1,0 +1,255 @@
+# DeOSmsx application API (API 5, DeOSmsx 0.7)
+
+This is the reference for writing DeOSmsx applications (`.DXA` files) in C with SDCC.
+The declarations are in [include/deos.h](../include/deos.h) and
+[include/deosapi.h](../include/deosapi.h).
+
+## 1. How an application works
+
+- An application is a `.DXA` file next to `DEOS.COM`. DeOSmsx loads it at `8000h` of a 16 KB
+  memory-mapper segment of its own. While the application's code runs, that segment is in
+  page 2 (`8000h–BFFFh`).
+- **Memory:**
+  - code and constants go in `8000h–AFFFh` (12 KB, with the 16-byte header);
+  - variables go in `B000h–BFFFh` (4 KB);
+  - the memory from `dxa_free` (the end of the code) up to `AFFFh` is free for the application
+    (`DXA_FREE_END`).
+- **Pages 0 and 3:** page 0 holds DeOSmsx, and the API jump table at `0103h`. Page 3 holds the
+  event block `EV` at `C000h` and the stack. Keep local arrays small; put big buffers in
+  variables or in `dxa_free`.
+- **Two at a time:** at most two applications run together. On an MSX2 with only 128 KB of
+  RAM there is no free segment for applications ("Not enough free memory"): a memory
+  expansion is needed.
+- **What it defines:** an application defines three things. `dxa_init` opens the windows;
+  `dxa_event` gets every event.
+
+```c
+#include "deos.h"
+
+const dxa_info_t dxa_info = { 0, "Hello" };     /* flags, name */
+
+void dxa_init(void)  { /* open the windows (d_win_open) */ }
+void dxa_event(void) { switch (EV.type) { case EV_DRAW: ...; } }
+```
+
+- **How it ends:** an application ends when its last window closes (the close box, CTRL+W) or
+  when it calls `d_exit()`; its segment is freed.
+
+### Flags (`dxa_info.flags`)
+
+| Flag | Meaning |
+|---|---|
+| `DXA_DA` | a desk accessory (a small tool) |
+| `DXA_TEXT` | it takes typing: while its window is on top, SPACE and the cursor keys are keys, not the pointer (hold CODE to move the pointer) |
+| `DXA_FILES` | API 5: *File > Open*, *New folder*, *Rename* and *Move to Trash* come to it as the keys `K_OPEN`, `K_NEWDIR`, `K_RENAME`, `K_TRASH` while its window is on top, and are enabled |
+
+### The `.DXA` header (made by `src/dxa_crt0.s`)
+
+```
+8000h  "DXA1"
+8004h  the API version it needs (refused by an older DeOSmsx)
+8005h  0
+8006h  start: clears the variables, copies the initialised ones, calls dxa_init
+8008h  dxa_event
+800Ah  dxa_info
+```
+
+## 2. Events
+
+`EV` (at `C000h`) describes the event:
+
+```c
+typedef struct {
+    uint8_t type;               /* EV_xxx */
+    uint8_t win;                /* the window */
+    int16_t x, y, w, h;
+    uint8_t key;
+    uint8_t dbl;
+    int16_t cx, cy, cw, ch;
+} ev_t;
+```
+
+| Event | When | Fields |
+|---|---|---|
+| `EV_DRAW` | part of a window's content must be drawn | `x, y, w, h`: the content, in **screen** coordinates; `cx, cy, cw, ch`: the part to draw (the clipping is already set to it) |
+| `EV_CLICK` | a left press in the content | `x, y` **relative** to the content; `dbl` = 1 for a double click |
+| `EV_KEY` | a key, while one of its windows is on top | `key`: a character, or `K_xxx` (ESC is not one: it closes menus and dialogs) |
+| `EV_CLOSE` | window `win` is closing | save what must be saved |
+| `EV_TICK` | its timer (`d_timer`) | `win`: the window given to `d_timer` |
+
+**Draw only on `EV_DRAW`.** To change what a window shows, change your data and call
+`d_win_redraw` for the part that changed; DeOSmsx sends the `EV_DRAW` after the event. Draw
+only inside `cx, cy, cw, ch` if drawing is slow: the rest is clipped anyway.
+
+**Keys:**
+
+| Key | Code |
+|---|---|
+| `K_BS` | 8 |
+| `K_TAB` | 9 |
+| `K_HOME` | 0Bh |
+| `K_CLS` | 0Ch |
+| `K_RETURN` | 13 |
+| `K_INS` | 12h |
+| `K_RIGHT`, `K_LEFT`, `K_UP`, `K_DOWN` | 1Ch–1Fh |
+| `K_DEL` | 7Fh |
+| `K_OPEN`, `K_NEWDIR`, `K_RENAME`, `K_TRASH` | `DXA_FILES` only |
+
+The timer counts frames: 50 a second on a PAL MSX, 60 on an NTSC one. It stops while a menu
+or a dialog is open.
+
+## 3. Screen
+
+- **Mode:** SCREEN 6, 512×212, 4 colours: `C_DESK` (grey-blue), `C_BLACK`, `C_WHITE`,
+  `C_ORANGE`.
+- **Text:** proportional, 8 pixels high (`TEXT_H`). `d_textwidth` gives the width of a string;
+  a row of 10 pixels is comfortable.
+- **Window size:** a window of content `w × h` is `WIN_W(w) × WIN_H(h)` (1-pixel frame,
+  11-pixel title bar). The menu bar takes the top 12 lines.
+
+## 4. The functions
+
+All functions are ordinary C functions; strings and buffers may be anywhere in the
+application's memory. "Error" values are the MSX-DOS 2 error codes unless said otherwise.
+
+### System
+
+| Function | |
+|---|---|
+| `uint8_t api_version(void)` | the API version of the running DeOSmsx (5 for 0.7) |
+| `void d_exit(void)` | end the application after this event |
+| `void d_home(char *path)` | the folder of `DEOS.COM`, e.g. `"A:\DEOS\"` (ends with `\`; give 80 bytes) |
+| `void d_arg(char *path)` | API 2: the document the application was started with (a double click on a file whose type, in `TYPES.CFG`, names this application), `""` if none (80 bytes) |
+| `void d_beep(uint8_t sound)` | API 2: a system sound: `SND_CLICK`, `SND_ALERT`, `SND_ASK`, `SND_TRASH` (silent if sounds are off) |
+| `void d_timer(uint8_t win, uint8_t frames)` | API 2: `EV_TICK` for `win` every `frames` frames; 0 stops it |
+| `void d_time(dt_t *t)` | API 2: the date and time of the MSX clock |
+| `uint8_t d_settime(const dt_t *t)` | API 2: set them; 0 = done |
+
+### Drawing (screen coordinates, inside the clipping of `EV_DRAW`)
+
+| Function | |
+|---|---|
+| `void d_fill(int16_t x, int16_t y, int16_t w, int16_t h, uint8_t colour)` | a filled rectangle |
+| `void d_frame(int16_t x, int16_t y, int16_t w, int16_t h, uint8_t colour)` | a rectangle's outline |
+| `void d_hline(int16_t x, int16_t y, int16_t w, uint8_t colour)` | a horizontal line |
+| `void d_vline(int16_t x, int16_t y, int16_t h, uint8_t colour)` | a vertical line |
+| `void d_xorframe(int16_t x, int16_t y, int16_t w, int16_t h)` | an outline drawn with XOR (drawn twice it goes away) |
+| `int16_t d_text(int16_t x, int16_t y, const char *s, uint8_t colour)` | text at x, y (its top); returns the x after it |
+| `uint16_t d_textwidth(const char *s)` | the width of s in pixels (with the current style) |
+| `void d_style(uint8_t style)` | `TS_BOLD`, `TS_UNDERLINE` (or both), 0 = plain; set it back to 0 after use |
+| `void d_icon(uint8_t icon, int16_t x, int16_t y)` | a 32×16 system icon: `ICON_FLOPPY`, `ICON_HARDDISK`, `ICON_RAMDISK`, `ICON_TRASH`, `ICON_TRASH_FULL`, `ICON_FOLDER`, `ICON_PARENT`, `ICON_FILE`, `ICON_TEXT`, `ICON_PROGRAM`, `ICON_APP`, `ICON_PICTURE` |
+
+### Windows
+
+| Function | |
+|---|---|
+| `uint8_t d_win_open(int16_t x, int16_t y, int16_t w, int16_t h, const char *title)` | a window (outer size: use `WIN_W`, `WIN_H`), fixed size, white content; its number, `WIN_NONE` if there is no room |
+| `void d_win_close(uint8_t win)` | close it (the last one ends the application) |
+| `void d_win_title(uint8_t win, const char *title)` | a new title (at most 23 characters) |
+| `void d_win_redraw(uint8_t win, int16_t x, int16_t y, int16_t w, int16_t h)` | draw this part of the content again (relative to the content; w or h 0 = all of it) |
+
+### Dialogs (they wait for the user)
+
+| Function | |
+|---|---|
+| `void d_message(const char *title, const char *text)` | a message with OK |
+| `uint8_t d_confirm(const char *title, const char *text)` | Cancel / OK: 1 = OK |
+| `uint8_t d_ask(const char *title, const char *text, char *field)` | a name to type (up to 12 characters, `NAME.EXT`), starting with `field`; 1 = OK and `field` holds it (give 16 bytes) |
+
+### Files (paths like `"A:\DIR\NAME.EXT"`)
+
+| Function | |
+|---|---|
+| `uint16_t d_load(const char *path, void *buf, uint16_t max)` | the file (at most `max` bytes) into `buf`: the bytes read, `0xFFFF` = error |
+| `uint8_t d_save(const char *path, const void *buf, uint16_t len)` | `len` bytes as the file (made again if it exists): 0 or the error |
+| `uint16_t d_read(const char *path, void *buf, uint16_t max, dfile_t *f)` | API 4: part of a file, from `f->pos`; `f->size` comes back with the size of the file. 0 = at the end, `0xFFFF` = error. For files larger than the memory |
+| `uint16_t d_dir(const char *folder, dentry_t *buf, uint16_t max)` | API 5: the files and folders of `folder` (`"A:\DIR\"`, ending with `\`) into `buf`, at most `max`: how many, `0xFFFF` = error. Not `.`, `..` and hidden files. Unsorted |
+| `void d_fop(uint8_t op, const char *src, const char *dst)` | API 5: a file operation, see below |
+| `void d_open(const char *path)` | API 5: open a file as a double click on the desktop would: with the application of its type (`TYPES.CFG`); a `.DXA` starts; an MSX-DOS program asks first. Done after the event |
+
+```c
+typedef struct { uint32_t pos; uint32_t size; } dfile_t;
+typedef struct {
+    char name[13];              /* "NAME.EXT" */
+    uint8_t attr;               /* DA_DIR = a folder */
+    uint32_t size;
+    uint16_t date;              /* year-1980 << 9 | month << 5 | day */
+} dentry_t;
+```
+
+**`d_fop`.** `src` is a full path, `dst` a folder ending with `\`. Add `DFOP_DIR` to `op` when
+`src` is a folder.
+
+| op | What it does |
+|---|---|
+| `DFOP_COPY` | copy `src` into `dst` (a folder with all it holds) |
+| `DFOP_MOVE` | move `src` into `dst` (the same drive) |
+| `DFOP_RENAME` | rename `src` (asks the new name) |
+| `DFOP_NEWDIR` | a new folder in `dst` (asks its name; `src` is not used) |
+| `DFOP_TRASH` | `src` to the Trash |
+| `DFOP_DELETE` | delete `src` for ever (asks first) |
+
+The operation is **not** done during the call. DeOSmsx does it right after the event, as it
+does a drop on the desktop, with its own dialogs (questions, progress, errors). To see the
+result, read the folder again on a later event: for example call `d_timer(win, 1)` and do it
+on the `EV_TICK` (see [examples/dirlist](../examples/dirlist)).
+
+### Network (API 3: a TCP/IP UNAPI driver, e.g. GR8NET, Obsonet, SM-X WiFi)
+
+| Function | |
+|---|---|
+| `uint8_t d_net_state(void)` | `NET_NONE` (no driver), `NET_DOWN` (no network), `NET_READY` |
+| `void d_net_info(char *s)` | e.g. `"TCP/IP: NAME, 192.168.1.50"` (give 41 bytes) |
+| `uint8_t d_dns(const char *name, uint8_t *ip)` | `name` → `ip[4]` (waits): `NET_OK` or an error |
+| `uint8_t d_tcp_open(const uint8_t *ip, uint16_t port)` | a TCP connection (waits until it is open): its number, 0 = none |
+| `uint8_t d_tcp_send(uint8_t conn, const void *data, uint16_t len)` | send: `NET_OK` or an error |
+| `uint16_t d_tcp_recv(uint8_t conn, void *buf, uint16_t max)` | what came, **without waiting**: the bytes, 0 = nothing yet, `NET_CLOSED` = the other side closed and all was read. Call it on `EV_TICK` |
+| `void d_tcp_close(uint8_t conn)` | close it (DeOSmsx closes the ones left open when the application ends) |
+| `uint8_t d_ntp(void)` | set the MSX clock from an internet time server |
+
+Errors: 1–15 are the TCP/IP UNAPI codes (`NET_NO_NETWORK` = 2), plus `NET_NO_DRIVER`,
+`NET_TIMEOUT`, `NET_NOT_FOUND`.
+
+## 5. File types: TYPES.CFG
+
+`TYPES.CFG` (next to `DEOS.COM`, plain text) says which icon a file shows and what opens it:
+
+```
+# extension  icon      application
+TXT          text      NOTEPAD.DXA
+MD           text      MDVIEW.DXA
+DXA          app       *
+COM          program   DOS
+```
+
+The icon is one of `file, text, program, app, picture`. The application is a `.DXA` next to
+`DEOS.COM`, `*` (it is an application itself) or `DOS` (an MSX-DOS program, run after
+DeOSmsx quits, and back after it). An application named here gets the file with `d_arg`. To
+have your application open a type of file, add a line and copy the `.DXA` next to `DEOS.COM`.
+
+## 6. Versions
+
+- **Compatibility:** the API only grows: new functions are added at the end of the jump table,
+  and the old ones never change. An application built with this SDK runs on DeOSmsx 0.7 and
+  later. An older DeOSmsx refuses it with a message, because the header says API 5.
+
+| API | DeOSmsx | Added |
+|---|---|---|
+| 1 | 0.2 | drawing, text, windows, dialogs, `d_load`, `d_save`, `d_home`, `d_exit` |
+| 2 | 0.3 | `d_beep`, `d_timer`, `d_time`, `d_settime`, `d_arg` |
+| 3 | 0.4 | the network |
+| 4 | 0.6 | `d_read` |
+| 5 | 0.7 | `d_dir`, `d_fop`, `d_open`, `DXA_FILES` |
+
+- **Checking the version:** an application that can do without a newer function may check
+  `api_version()` before calling it.
+
+## 7. Advice
+
+- Use the SDCC options of the [Makefile](../Makefile) (`-mz80 --opt-code-size`, the code at
+  `8010h`, the data at `B000h`). Avoid `printf`, `malloc` and floating point: they are large.
+- With SDCC 4.6, `memmove` and `strncpy` expanded in line were seen to compute a wrong
+  length in some functions: write a small loop instead.
+- Keep `EV_DRAW` fast. Redraw only what changed (`d_win_redraw` with a rectangle).
+- The pointer may also be a joystick or the cursor keys: make everything work with the keys
+  too.

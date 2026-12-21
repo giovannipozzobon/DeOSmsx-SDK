@@ -1,0 +1,109 @@
+# DeOSmsx SDK
+
+Write applications for **DeOSmsx**, a graphical desktop operating system for MSX2 (in the
+manner of GEOS and the Amiga Workbench).
+- **The desktop:** windows, menus, icons, drag and drop, a Trash, a RAM disk, a file manager
+  and a Markdown reader.
+- **Under it:** it runs on MSX-DOS 2 or Nextor, in SCREEN 6 (512×212, 4 colours).
+
+Applications are `.DXA` files written in C with [SDCC](https://sdcc.sourceforge.net/).
+DeOSmsx loads them, gives each its own memory segment and sends it events (draw, click, key,
+timer). They draw with the API of DeOSmsx: windows, text, dialogs, files, the network.
+
+This repository has everything needed to build them:
+
+```
+include/deos.h      the SDK: types, events, keys, colours, flags
+include/deosapi.h   the API functions (a jump table at 0103h of DEOS.COM)
+src/dxa_crt0.s      the header and start-up of an application
+tools/ihx2com.py    SDCC's output -> .DXA (and a check of the memory limits)
+tools/run.sh        DeOSmsx in openMSX
+docs/API.md         the reference: memory, events, every function
+examples/hello/     a window, drawing, clicks, keys, a timer
+examples/dirlist/   a folder as a list: d_dir, d_open, d_fop, the File menu
+bin/                DeOSmsx itself, ready to run (see "Licences")
+Makefile
+```
+
+The source of DeOSmsx is not part of the SDK and is not needed. An application does not link
+any DeOSmsx code: it calls the functions through the jump table.
+
+## What you need
+
+- **SDCC** 4.2 or later (tested with 4.6.0), with `sdasz80`. **Python 3** and **make**.
+- **To try things in the emulator:** [openMSX](https://openmsx.org/) (tested with 22.0). In
+  `~/.openmsx/share/systemroms` it needs the ROMs of an MSX2 machine (the default is the
+  Philips NMS 8250; set `MACHINE` for another) and `Nextor-2.1.1.SunriseIDE.ROM`
+  ([Nextor releases](https://github.com/Konamiman/Nextor/releases)).
+- **The system files of the boot disk:** `COMMAND2.COM` and `NEXTOR.SYS` (or `MSXDOS2.SYS`),
+  copied into a folder `dos/` here, or `make disk DOS=...`. They are not in this repository.
+
+## Quick start
+
+```sh
+make                    # build/HELLO.DXA, build/DIRLIST.DXA
+make disk               # build/disk: DeOSmsx + the applications + dos/
+make run                # openMSX: type DEOS, open Disk C:, double-click HELLO.DXA
+```
+
+`tools/run.sh --shot 20 shot.png` starts it without a window, types `DEOS` and saves a
+screenshot 20 seconds later.
+
+## Your application
+
+Make a folder `apps/<name>/` (at most 8 letters: the file is `<NAME>.DXA`) with your `.c`
+files and run `make`. The smallest application:
+
+```c
+#include "deos.h"
+
+const dxa_info_t dxa_info = { 0, "Mine" };
+static uint8_t win;
+
+void dxa_init(void)
+{
+    win = d_win_open(100, 60, WIN_W(160), WIN_H(40), "Mine");
+}
+
+void dxa_event(void)
+{
+    if (EV.type == EV_DRAW) {
+        d_fill(EV.x, EV.y, 160, 40, C_WHITE);
+        d_text(EV.x + 8, EV.y + 16, "It works.", C_BLACK);
+    }
+}
+```
+
+The rules, in short (all of them in [docs/API.md](docs/API.md)):
+- **Draw only on `EV_DRAW`.** On other events change your data and call `d_win_redraw`.
+- **Memory:** code and constants up to 12 KB (`8000h–AFFFh`), variables up to 4 KB
+  (`B000h–BFFFh`); the rest after the code (`dxa_free`) is yours. `make` says how much is left.
+- **Ending:** the application ends when its last window closes, or with `d_exit()`.
+- **Opening files:** to have it open a type of file, add a line to `TYPES.CFG`; it gets the
+  file with `d_arg`.
+
+## On a real MSX
+
+- **What it needs:** an MSX2 with MSX-DOS 2 or Nextor, and more than 128 KB of RAM to run
+  applications (a memory mapper expansion: Mega-Mapper, PicoVerse...).
+- **Installing:** copy `bin/DEOS.COM`, `bin/DEOS.SYS`, `bin/*.DXA`, `bin/TYPES.CFG` and your
+  `.DXA` files into the same folder of the disk.
+- **Starting:** type `DEOS` there. *DeOS > Quit to MSX-DOS* goes back.
+- **Mouse:** a mouse in port 1 or 2, a joystick, or the cursor keys.
+
+## Versions
+
+`bin/VERSION` is the version of DeOSmsx in `bin/`; `API_VERSION` in `include/deos.h` the API.
+The API only grows, so applications built with an older SDK keep working on a newer DeOSmsx.
+An application built with this SDK needs DeOSmsx 0.7 or later. The history is in
+[docs/API.md](docs/API.md#6-versions).
+
+## Licences
+
+- **The SDK** (everything in this repository except `bin/`) is under the **MIT licence**:
+  see [LICENSE](LICENSE). Use it, change it, and distribute what you build with it, under any
+  licence you like.
+- **The DeOSmsx binaries in `bin/`** are free to use and to redistribute unmodified, at no
+  cost. Their source code is not included: see [bin/LICENSE.txt](bin/LICENSE.txt).
+
+Copyright (c) 2026 Giovanni Pozzobon (Jobond).
