@@ -1,4 +1,4 @@
-# DeOSmsx application API (API 7, DeOSmsx 0.11)
+# DeOSmsx application API (API 8, DeOSmsx 0.12)
 
 This is the reference for writing DeOSmsx applications (`.DXA` files) in C with SDCC.
 The declarations are in [include/deos.h](../include/deos.h) and
@@ -125,7 +125,7 @@ application's memory. "Error" values are the MSX-DOS 2 error codes unless said o
 
 | Function | |
 |---|---|
-| `uint8_t api_version(void)` | the API version of the running DeOSmsx (7 for 0.11) |
+| `uint8_t api_version(void)` | the API version of the running DeOSmsx (8 for 0.12) |
 | `uint8_t d_mem(void)` | API 7: a second segment of 16 KB at `4000h–7FFFh`; 1 = done, 0 = no free segment. See below |
 | `void d_exit(void)` | end the application after this event |
 | `void d_home(char *path)` | the folder of `DEOS.COM`, e.g. `"A:\DEOS\"` (ends with `\`; give 80 bytes) |
@@ -157,9 +157,22 @@ application's memory. "Error" values are the MSX-DOS 2 error codes unless said o
 | `void d_win_close(uint8_t win)` | close it (the last one ends the application) |
 | `void d_win_title(uint8_t win, const char *title)` | a new title (at most 23 characters) |
 | `void d_win_redraw(uint8_t win, int16_t x, int16_t y, int16_t w, int16_t h)` | draw this part of the content again (relative to the content; w or h 0 = all of it) |
+| `uint8_t d_win_scroll(uint8_t win, int16_t x, int16_t y, int16_t w, int16_t h, int16_t dy)` | API 8: move the pixels inside `x, y, w, h` (relative to the content) by `dy` (down if > 0) at once, with the VDP; then ask `d_win_redraw` for the rows uncovered. 1 = done; 0 = not moved (the window is not on top, not wholly on the screen there, or something waits to be drawn): draw it all again |
 
 A window opened in `dxa_init` is drawn whole. A window opened later, during an event, is
 drawn only where `d_win_redraw` asks: call `d_win_redraw(win, 0, 0, 0, 0)` after opening it.
+
+Scrolling a few lines (API 8): move what is on the screen with `d_win_scroll` and ask for only
+the new lines. The damage is one rectangle: two `d_win_redraw` in the same event become the
+rectangle around both, so ask for the rest (a scroll bar) in a later event, e.g. on `EV_TICK`.
+
+```c
+/* the text moves up one row: the last row is new */
+if (d_win_scroll(win, 0, 0, TEXT_W, ROWS * ROW_H, -ROW_H))
+    d_win_redraw(win, 0, (ROWS - 1) * ROW_H, TEXT_W, ROW_H);
+else
+    d_win_redraw(win, 0, 0, 0, 0);
+```
 Every event names its window in `EV.win`: an application with two windows looks at it first.
 
 ### Dialogs (they wait for the user)
@@ -329,8 +342,8 @@ have your application open a type of file, add a line and copy the `.DXA` next t
 ## 6. Versions
 
 - **Compatibility:** the API only grows: new functions are added at the end of the jump table,
-  and the old ones never change. An application built with this SDK has API 7 in its header,
-  so it needs DeOSmsx 0.11 or later; an older DeOSmsx refuses it with a message. An application
+  and the old ones never change. An application built with this SDK has API 8 in its header,
+  so it needs DeOSmsx 0.12 or later; an older DeOSmsx refuses it with a message. An application
   built for an older API keeps working on newer versions.
 
 | API | DeOSmsx | Added |
@@ -343,6 +356,7 @@ have your application open a type of file, add a line and copy the `.DXA` next t
 | 6 | 0.8 | *File > Save*, `DXA_DOC` (File and Edit menus as keys), the clipboard `CLIP.TXT` |
 | 6 | 0.9 | *File > Save as* (`K_SAVEAS`); in the SDK, the file chooser `fpick` |
 | 7 | 0.11 | `d_mem`: a second 16 KB segment in page 1 |
+| 8 | 0.12 | `d_win_scroll`: part of a window moved by the VDP |
 
 - **Checking the version:** an application that can do without a newer function may check
   `api_version()` before calling it.
@@ -355,7 +369,9 @@ have your application open a type of file, add a line and copy the `.DXA` next t
   (Note Pad: 500 bytes), and a build of about a minute. Origins kept in static variables
   (`ox + x`) make drawing code shorter than `EV.x + x` in every call.
 - With SDCC 4.6, `memmove` and `strncpy` expanded in line were seen to compute a wrong
-  length in some functions: write a small loop instead.
+  length in some functions: write a small loop instead. A binary search over a global array
+  pointer also went wrong (the index was kept in IY, then IY was reused): copy the pointer to a
+  local first.
 - Keep `EV_DRAW` fast. Redraw only what changed (`d_win_redraw` with a rectangle).
 - The pointer may also be a joystick or the cursor keys: make everything work with the keys
   too.

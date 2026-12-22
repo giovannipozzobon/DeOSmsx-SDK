@@ -44,6 +44,11 @@
  * to d_dir and the network (d_dns, d_net_info, d_tcp_send, d_tcp_recv):
  * modules of DeOSmsx run in page 1 there, so give those buffers in
  * 8000h-BFFFh.
+ * API 8 (DeOSmsx 0.12) added d_win_scroll: part of a window's content moved
+ * up or down at once by the VDP (only when the window is on top and wholly
+ * on the screen: 0 = not moved, draw it again); then ask d_win_redraw for
+ * the rows uncovered. One d_win_redraw per event is best: the damage is one
+ * rectangle around all that is asked.
  * A window opened during an event (not in dxa_init) is drawn only where
  * d_win_redraw asks: ask for all of it.
  */
@@ -52,7 +57,7 @@
 
 #include <stdint.h>
 
-#define API_VERSION 7
+#define API_VERSION 8
 
 /* d_time, d_settime (API 2) */
 typedef struct {
