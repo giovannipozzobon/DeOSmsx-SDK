@@ -42,5 +42,6 @@
 #define d_dir ((uint16_t (*)(const char *folder, dentry_t *buf, uint16_t max))0x016C)
 #define d_fop ((void (*)(uint8_t op, const char *src, const char *dst))0x016F)
 #define d_open ((void (*)(const char *path))0x0172)
+#define d_mem ((uint8_t (*)(void))0x0175)
 
 #endif

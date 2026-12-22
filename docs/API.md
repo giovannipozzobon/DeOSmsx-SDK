@@ -1,4 +1,4 @@
-# DeOSmsx application API (API 6, DeOSmsx 0.9)
+# DeOSmsx application API (API 7, DeOSmsx 0.11)
 
 This is the reference for writing DeOSmsx applications (`.DXA` files) in C with SDCC.
 The declarations are in [include/deos.h](../include/deos.h) and
@@ -13,7 +13,9 @@ The declarations are in [include/deos.h](../include/deos.h) and
   - code and constants go in `8000h–AFFFh` (12 KB, with the 16-byte header);
   - variables go in `B000h–BFFFh` (4 KB);
   - the memory from `dxa_free` (the end of the code) up to `AFFFh` is free for the application
-    (`DXA_FREE_END`).
+    (`DXA_FREE_END`);
+  - API 7: `d_mem()` gives it 16 KB more, a second segment at `4000h–7FFFh` (page 1), see
+    [The second segment](#the-second-segment-api-7).
 - **Pages 0 and 3:** page 0 holds DeOSmsx, and the API jump table at `0103h`. Page 3 holds the
   event block `EV` at `C000h` and the stack. Keep local arrays small; put big buffers in
   variables or in `dxa_free`.
@@ -123,7 +125,8 @@ application's memory. "Error" values are the MSX-DOS 2 error codes unless said o
 
 | Function | |
 |---|---|
-| `uint8_t api_version(void)` | the API version of the running DeOSmsx (6 for 0.8) |
+| `uint8_t api_version(void)` | the API version of the running DeOSmsx (7 for 0.11) |
+| `uint8_t d_mem(void)` | API 7: a second segment of 16 KB at `4000h–7FFFh`; 1 = done, 0 = no free segment. See below |
 | `void d_exit(void)` | end the application after this event |
 | `void d_home(char *path)` | the folder of `DEOS.COM`, e.g. `"A:\DEOS\"` (ends with `\`; give 80 bytes) |
 | `void d_arg(char *path)` | API 2: the document the application was started with (a double click on a file whose type, in `TYPES.CFG`, names this application), `""` if none (80 bytes) |
@@ -221,6 +224,39 @@ on the `EV_TICK` (see [examples/dirlist](../examples/dirlist)).
 Errors: 1–15 are the TCP/IP UNAPI codes (`NET_NO_NETWORK` = 2), plus `NET_NO_DRIVER`,
 `NET_TIMEOUT`, `NET_NOT_FOUND`.
 
+### The second segment (API 7)
+
+`d_mem()` gives the application a second 16 KB mapper segment, seen at `4000h–7FFFh` (page 1)
+whenever its code runs: in `dxa_init`, in every event, and right after the call. The first
+call takes it and clears it to zeros; later calls only return 1. It returns 0 when no segment
+is free (an MSX with 128 KB, or the expansion full): have a smaller fallback. It is freed when
+the application ends.
+
+```c
+static char *text;
+static uint16_t text_max;
+
+void dxa_init(void)
+{
+    if (d_mem()) {
+        text = (char *)0x4000;          /* 16 KB of its own */
+        text_max = 0x4000;
+    } else {
+        text = dxa_free;                /* what is left after the code */
+        text_max = DXA_FREE_END - dxa_free;
+    }
+    ...
+}
+```
+
+- **Pointers into it** may go to the drawing and text functions, the dialogs, `d_win_open`,
+  `d_win_title`, `d_load`, `d_read` and `d_save`.
+- **Not** to `d_dir` and the network functions (`d_dns`, `d_net_info`, `d_tcp_send`,
+  `d_tcp_recv`): parts of DeOSmsx run in page 1 there. Give those buffers in `8000h–BFFFh`.
+  The file chooser uses `d_dir`: its buffer too.
+- Note Pad keeps its text there (up to 16 383 characters) and gives the file chooser all
+  the memory after its code.
+
 ### The clipboard (API 6)
 
 The clipboard is a plain text file, `CLIP.TXT` next to `DEOS.COM` (`CLIP_FILE`; the folder is
@@ -293,8 +329,9 @@ have your application open a type of file, add a line and copy the `.DXA` next t
 ## 6. Versions
 
 - **Compatibility:** the API only grows: new functions are added at the end of the jump table,
-  and the old ones never change. An application built with this SDK runs on DeOSmsx 0.8 and
-  later (*Save as* reaches it from 0.9). An older DeOSmsx refuses it with a message, because the header says API 6.
+  and the old ones never change. An application built with this SDK has API 7 in its header,
+  so it needs DeOSmsx 0.11 or later; an older DeOSmsx refuses it with a message. An application
+  built for an older API keeps working on newer versions.
 
 | API | DeOSmsx | Added |
 |---|---|---|
@@ -305,6 +342,7 @@ have your application open a type of file, add a line and copy the `.DXA` next t
 | 5 | 0.7 | `d_dir`, `d_fop`, `d_open`, `DXA_FILES` |
 | 6 | 0.8 | *File > Save*, `DXA_DOC` (File and Edit menus as keys), the clipboard `CLIP.TXT` |
 | 6 | 0.9 | *File > Save as* (`K_SAVEAS`); in the SDK, the file chooser `fpick` |
+| 7 | 0.11 | `d_mem`: a second 16 KB segment in page 1 |
 
 - **Checking the version:** an application that can do without a newer function may check
   `api_version()` before calling it.

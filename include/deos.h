@@ -36,6 +36,14 @@
  * the clipboard is the text file CLIP.TXT next to DEOS.COM. DeOSmsx 0.9
  * added File > Save as (K_SAVEAS), for DXA_DOC too; and the file chooser,
  * C code of the SDK compiled into the application (fpick.h).
+ * API 7 (DeOSmsx 0.11) added d_mem: a second segment of 16 KB for the
+ * application, at 4000h-7FFFh (page 1) whenever its code runs (dxa_init,
+ * every event), cleared the first time; it returns 0 if no segment is free
+ * (a 128 KB MSX). It stays until the application ends. Pointers into it may
+ * go to the drawing functions, the dialogs, d_load, d_read and d_save; not
+ * to d_dir and the network (d_dns, d_net_info, d_tcp_send, d_tcp_recv):
+ * modules of DeOSmsx run in page 1 there, so give those buffers in
+ * 8000h-BFFFh.
  * A window opened during an event (not in dxa_init) is drawn only where
  * d_win_redraw asks: ask for all of it.
  */
@@ -44,7 +52,7 @@
 
 #include <stdint.h>
 
-#define API_VERSION 6
+#define API_VERSION 7
 
 /* d_time, d_settime (API 2) */
 typedef struct {
