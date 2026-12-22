@@ -49,6 +49,9 @@
  * on the screen: 0 = not moved, draw it again); then ask d_win_redraw for
  * the rows uncovered. One d_win_redraw per event is best: the damage is one
  * rectangle around all that is asked.
+ * API 9 (DeOSmsx 0.13) added no function: d_fop(DFOP_DELETE | DFOP_NOASK, ...)
+ * deletes without asking, for an application that asked once for many
+ * files (Commander's marked files); an older DeOSmsx does nothing with it.
  * A window opened during an event (not in dxa_init) is drawn only where
  * d_win_redraw asks: ask for all of it.
  */
@@ -57,7 +60,7 @@
 
 #include <stdint.h>
 
-#define API_VERSION 8
+#define API_VERSION 9
 
 /* d_time, d_settime (API 2) */
 typedef struct {
@@ -91,6 +94,7 @@ typedef struct {
 #define DFOP_NEWDIR 6           /* a new folder in dst: asks its name */
 #define DFOP_DELETE 9           /* src deleted for ever: asks first */
 #define DFOP_DIR    0x80        /* | the op: src is a folder */
+#define DFOP_NOASK  0x40        /* | DFOP_DELETE: without its question (API 9) */
 
 #include "deosapi.h"
 

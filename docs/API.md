@@ -1,4 +1,4 @@
-# DeOSmsx application API (API 8, DeOSmsx 0.12)
+# DeOSmsx application API (API 9, DeOSmsx 0.13)
 
 This is the reference for writing DeOSmsx applications (`.DXA` files) in C with SDCC.
 The declarations are in [include/deos.h](../include/deos.h) and
@@ -215,6 +215,10 @@ typedef struct {
 | `DFOP_NEWDIR` | a new folder in `dst` (asks its name; `src` is not used) |
 | `DFOP_TRASH` | `src` to the Trash |
 | `DFOP_DELETE` | delete `src` for ever (asks first) |
+| `DFOP_DELETE \| DFOP_NOASK` | API 9: delete `src` for ever without asking: for an application that has asked once for many files (`d_confirm`) |
+
+Many files: call `d_fop` for one, `d_timer(win, 1)`, and the next on the `EV_TICK`, one per
+event: each call replaces the operation before it if the event has not ended.
 
 The operation is **not** done during the call. DeOSmsx does it right after the event, as it
 does a drop on the desktop, with its own dialogs (questions, progress, errors). To see the
@@ -342,8 +346,8 @@ have your application open a type of file, add a line and copy the `.DXA` next t
 ## 6. Versions
 
 - **Compatibility:** the API only grows: new functions are added at the end of the jump table,
-  and the old ones never change. An application built with this SDK has API 8 in its header,
-  so it needs DeOSmsx 0.12 or later; an older DeOSmsx refuses it with a message. An application
+  and the old ones never change. An application built with this SDK has API 9 in its header,
+  so it needs DeOSmsx 0.13 or later; an older DeOSmsx refuses it with a message. An application
   built for an older API keeps working on newer versions.
 
 | API | DeOSmsx | Added |
@@ -357,6 +361,7 @@ have your application open a type of file, add a line and copy the `.DXA` next t
 | 6 | 0.9 | *File > Save as* (`K_SAVEAS`); in the SDK, the file chooser `fpick` |
 | 7 | 0.11 | `d_mem`: a second 16 KB segment in page 1 |
 | 8 | 0.12 | `d_win_scroll`: part of a window moved by the VDP |
+| 9 | 0.13 | no new function: `d_fop` takes `DFOP_NOASK` with `DFOP_DELETE` |
 
 - **Checking the version:** an application that can do without a newer function may check
   `api_version()` before calling it.
