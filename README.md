@@ -89,8 +89,10 @@ The rules, in short (all of them in [docs/API.md](docs/API.md)):
 
 - **What it needs:** an MSX2 with MSX-DOS 2 or Nextor, and more than 128 KB of RAM to run
   applications (a memory mapper expansion: Mega-Mapper, PicoVerse...).
-- **Installing:** copy `bin/DEOS.COM`, `bin/DEOS.SYS`, `bin/*.DXA`, `bin/TYPES.CFG` and your
-  `.DXA` files into the same folder of the disk.
+- **Installing:** copy `bin/DEOS.COM`, `bin/DEOS.SYS`, `bin/*.DXA`, `bin/TYPES.CFG`,
+  `bin/LICENSE.txt` (it becomes `LICENSE.TXT` on the MSX disk) and your `.DXA` files into the
+  same folder of the disk. *DeOS > About* points to `LICENSE.TXT` next to `DEOS.COM`, and the
+  licence asks that it goes with the binaries.
   `DEOS.COM` and `DEOS.SYS` go together: since 0.10 DeOSmsx refuses a `DEOS.SYS` of another
   version (*"DEOS.SYS is of another version than DEOS.COM"*).
 - **Starting:** type `DEOS` there. *DeOS > Quit to MSX-DOS* goes back.
