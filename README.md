@@ -10,6 +10,10 @@ Applications are `.DXA` files written in C with [SDCC](https://sdcc.sourceforge.
 DeOSmsx loads them, gives each its own memory segment and sends it events (draw, click, key,
 timer). They draw with the API of DeOSmsx: windows, text, dialogs, files, the network.
 
+**Try it in your browser:** [DeOSmsx in WebMSX](https://webmsx.org/?MACHINE=MSX2E&PRESETS=HARDDISKC,RAM512&MOUSE_MODE=1&DISKA_URL=https://raw.githubusercontent.com/giovannipozzobon/DeOSmsx-SDK/main/webmsx/DEOSMSX.DSK)
+(a European MSX2 with Nextor and 512 KB of memory; click the emulator's screen to use the
+mouse). The disk is [webmsx/DEOSMSX.DSK](webmsx/DEOSMSX.DSK): see [webmsx/README.md](webmsx/README.md).
+
 This repository has everything needed to build them:
 
 ```
@@ -25,6 +29,7 @@ examples/hello/     a window, drawing, clicks, keys, a timer
 examples/dirlist/   a folder as a list: d_dir, d_open, d_fop, the File menu
 examples/pick/      the file chooser (fpick): pick a file, see its size, open it
 bin/                DeOSmsx itself, ready to run (see "Licences")
+webmsx/             a disk that boots DeOSmsx, for WebMSX or openMSX
 Makefile
 ```
 
@@ -102,15 +107,19 @@ The rules, in short (all of them in [docs/API.md](docs/API.md)):
 
 `bin/VERSION` is the version of DeOSmsx in `bin/`; `API_VERSION` in `include/deos.h` the API.
 The API only grows, so applications built with an older SDK keep working on a newer DeOSmsx.
-An application built with this SDK needs DeOSmsx 0.8 or later. The history is in
+An application built with this SDK needs DeOSmsx 0.13 or later. The history is in
 [docs/API.md](docs/API.md#6-versions).
 
 ## Licences
 
-- **The SDK** (everything in this repository except `bin/`) is under the **MIT licence**:
+- **The SDK** (everything in this repository except `bin/` and `webmsx/`) is under the **MIT licence**:
   see [LICENSE](LICENSE). Use it, change it, and distribute what you build with it, under any
   licence you like.
 - **The DeOSmsx binaries in `bin/`** are free to use and to redistribute unmodified, at no
   cost. Their source code is not included: see [bin/LICENSE.txt](bin/LICENSE.txt).
+- **The disk in `webmsx/`** holds the same binaries (under `LICENSE.TXT`) and the boot files
+  of [Nextor](https://github.com/Konamiman/Nextor) 2.1 (`NEXTOR.SYS`, `COMMAND2.COM`), by
+  Konamiman, under the Nextor licence (`NEXTOR.TXT` on the disk): free to redistribute,
+  not for commercial use.
 
 Copyright (c) 2026 Giovanni Pozzobon (Jobond).

@@ -1,5 +1,7 @@
 This licence covers the DeOSmsx SDK: everything in this repository except
-the folder bin/ (the DeOSmsx binaries: see bin/LICENSE.txt).
+the folder bin/ (the DeOSmsx binaries: see bin/LICENSE.txt) and the folder
+webmsx/ (a disk with those binaries and the boot files of Nextor: see
+webmsx/README.md).
 
 MIT License
 
