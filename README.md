@@ -24,6 +24,7 @@ src/dxa_crt0.s      the header and start-up of an application
 src/fpick.c         the file chooser's code
 tools/ihx2com.py    SDCC's output -> .DXA (and a check of the memory limits)
 tools/run.sh        DeOSmsx in openMSX
+tools/img2msx.py    a JPG, PNG... picture -> .SC5/.SC6/.SC7/.SC8 for the Picture Viewer
 docs/API.md         the reference: memory, events, every function
 examples/hello/     a window, drawing, clicks, keys, a timer
 examples/dirlist/   a folder as a list: d_dir, d_open, d_fop, the File menu
@@ -92,6 +93,53 @@ The rules, in short (all of them in [docs/API.md](docs/API.md)):
 - **Its icon:** draw it in `<NAME>.DXI`, a text file of 16 lines of 32 characters, next to the
   `.DXA` (see [docs/API.md](docs/API.md), 5b; `examples/hello/HELLO.DXI`).
 
+## Pictures for the Picture Viewer
+
+The Picture Viewer of DeOSmsx (`PICVIEW.DXA`) shows MSX2 pictures on the whole screen: a double
+click on a `.SC5`, `.SC6`, `.SC7` or `.SC8` file opens it; the right arrow (or SPACE) shows the
+next picture of the folder, the left arrow the one before, ESC or a click goes back to the
+desktop. `tools/img2msx.py` makes these files from an ordinary picture (JPG, PNG, GIF, BMP:
+whatever [Pillow](https://python-pillow.org/) reads).
+
+**Once:** install Pillow.
+
+```sh
+python3 -m pip install pillow
+```
+
+**Then:**
+
+```sh
+python3 tools/img2msx.py photo.jpg                       # PHOTO.SC8
+python3 tools/img2msx.py photo.jpg -m 7 -o HOLIDAY.SC7   # SCREEN 7, its name
+python3 tools/img2msx.py logo.png -m 5 --no-dither       # flat colours, no dots
+python3 tools/img2msx.py photo.jpg --preview look.png    # also a PNG to check on the PC
+```
+
+| Option | |
+|---|---|
+| `-m 8` (default) | SCREEN 8: 256 × 212, 256 fixed colours. Usually the best for photos (54 KB) |
+| `-m 7` | SCREEN 7: 512 × 212, 16 colours chosen for the picture: sharper, fewer colours (63 KB) |
+| `-m 5` | SCREEN 5: 256 × 212, 16 colours chosen for the picture: the smallest file (30 KB), the quickest to show |
+| `-m 6` | SCREEN 6: 512 × 212, 4 colours: for drawings with few colours |
+| `--fill` | cut the picture to fill the screen (the default keeps all of it, with black bars) |
+| `--stretch` | stretch it to the screen |
+| `--no-dither` | no dithering: better for drawings and logos with flat colours |
+| `-o NAME.SC8` | the name of the file (the default: the picture's name in 8.3 capitals) |
+| `--preview file.png` | a 512 × 424 PNG that shows how it will look on the MSX |
+
+Copy the file to the MSX disk, any folder: DeOSmsx knows the extensions from `TYPES.CFG`, and
+`PICVIEW.DXA` must be next to `DEOS.COM`. The name must be MSX-DOS 8.3 (up to 8 letters or
+digits, a dot, the extension): `img2msx.py` says so when it is not. Into a disk image for
+openMSX or WebMSX: `mcopy -i disk.dsk PHOTO.SC8 ::/` (mtools); for the emulator of this SDK,
+copy it into `build/disk/` after `make disk`.
+The files are the same as BASIC's `BSAVE "NAME.SC8",0,&HD3FF,S` writes, so they also load in
+BASIC: `SCREEN 8: BLOAD "PHOTO.SC8",S`, or for SCREEN 5 and 7 `BLOAD "NAME.SC7",S:COLOR=RESTORE`
+for the palette.
+
+On the floppy of an NMS 8250 a picture takes about 10 s (SCREEN 5) to 15 s (SCREEN 7) to load:
+nearly all of it is reading the disk.
+
 ## On a real MSX
 
 - **What it needs:** an MSX2 with MSX-DOS 2 or Nextor, and more than 128 KB of RAM to run
@@ -109,7 +157,7 @@ The rules, in short (all of them in [docs/API.md](docs/API.md)):
 
 `bin/VERSION` is the version of DeOSmsx in `bin/`; `API_VERSION` in `include/deos.h` the API.
 The API only grows, so applications built with an older SDK keep working on a newer DeOSmsx.
-An application built with this SDK needs DeOSmsx 0.13 or later. The history is in
+An application built with this SDK needs DeOSmsx 0.17 or later. The history is in
 [docs/API.md](docs/API.md#6-versions).
 
 ## Licences

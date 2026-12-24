@@ -54,6 +54,18 @@
  * files (Commander's marked files); an older DeOSmsx does nothing with it.
  * A window opened during an event (not in dxa_init) is drawn only where
  * d_win_redraw asks: ask for all of it.
+ * API 10 (DeOSmsx 0.16) added d_busy (the hourglass pointer until the
+ * event ends) and d_toast (a short message on the task bar).
+ * API 11 (DeOSmsx 0.17) added the whole screen: d_full(mode) puts the
+ * screen in SCREEN 5, 6, 7 or 8 for the application (1 = done), page 0
+ * cleared; d_vwrite writes bytes to VRAM 00000h-0FFFFh, d_palette sets the
+ * 16 colours (2 bytes each, as in a BSAVE file), d_vfill fills a rectangle
+ * with the VDP; d_full_end gives the desktop back. While the application
+ * has the screen DeOSmsx draws nothing, the pointer is hidden, and the
+ * keys and clicks (EV.x, EV.y in the coordinates of the mode) go to the
+ * window it had on top. ESC, a dialog (d_message, d_ask...) or the end of
+ * the application bring the desktop back by themselves; after ESC the
+ * application gets EV_KEY with K_ESC. Call d_full again to change mode.
  */
 #ifndef DEOS_H
 #define DEOS_H
@@ -140,6 +152,7 @@ typedef struct {
 
 /* keys */
 #define K_BS        8
+#define K_ESC       0x1B        /* only after d_full: ESC gave the desktop back */
 #define K_RETURN    13
 #define K_RIGHT     0x1C
 #define K_LEFT      0x1D

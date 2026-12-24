@@ -46,5 +46,10 @@
 #define d_win_scroll ((uint8_t (*)(uint8_t win, int16_t x, int16_t y, int16_t w, int16_t h, int16_t dy))0x0178)
 #define d_busy ((void (*)(void))0x017B)
 #define d_toast ((void (*)(const char *s))0x017E)
+#define d_full ((uint8_t (*)(uint8_t mode))0x0181)
+#define d_full_end ((void (*)(void))0x0184)
+#define d_vwrite ((void (*)(const void *buf, uint16_t len, uint16_t vaddr))0x0187)
+#define d_palette ((void (*)(const uint8_t *pal))0x018A)
+#define d_vfill ((void (*)(int16_t x, int16_t y, int16_t w, int16_t h, uint8_t c))0x018D)
 
 #endif

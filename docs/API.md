@@ -1,4 +1,4 @@
-# DeOSmsx application API (API 9, DeOSmsx 0.13)
+# DeOSmsx application API (API 11, DeOSmsx 0.17)
 
 This is the reference for writing DeOSmsx applications (`.DXA` files) in C with SDCC.
 The declarations are in [include/deos.h](../include/deos.h) and
@@ -102,6 +102,7 @@ window, and you need not do anything for it. Drawing outside `EV_DRAW` goes stra
 | `K_INS` | 12h |
 | `K_RIGHT`, `K_LEFT`, `K_UP`, `K_DOWN` | 1Ch–1Fh |
 | `K_DEL` | 7Fh |
+| `K_ESC` | 1Bh, only after `d_full`: ESC gave the desktop back (otherwise DeOSmsx keeps ESC for menus and dialogs) |
 | `K_OPEN`, `K_NEWDIR`, `K_RENAME`, `K_TRASH` | `DXA_FILES` only (CTRL+O, N, R, T) |
 | `K_OPEN`, `K_SAVE`, `K_SAVEAS`, `K_CUT`, `K_COPY`, `K_PASTE`, `K_SELALL` | `DXA_DOC` only (CTRL+O, S, E, X, C, V, A); the SELECT key also gives `K_CUT`; `K_SAVEAS` comes from DeOSmsx 0.9 |
 
@@ -287,6 +288,53 @@ void dxa_init(void)
 - Note Pad keeps its text there (up to 16 383 characters) and gives the file chooser all
   the memory after its code.
 
+### The whole screen (API 11)
+
+An application can take the whole screen in SCREEN 5, 6, 7 or 8 (16 colours, or 256 in
+SCREEN 8) while it shows something, a picture for example; the desktop stays in SCREEN 6.
+
+| Function | |
+|---|---|
+| `uint8_t d_full(uint8_t mode)` | the screen in SCREEN `mode` (5–8), the page shown cleared to colour 0; 1 = done, 0 = not now (another application has it, or this one has no window). Call it again to change mode |
+| `void d_full_end(void)` | the desktop again (SCREEN 6, its colours, the pointer, everything drawn again after the event) |
+| `void d_vwrite(const void *buf, uint16_t len, uint16_t vaddr)` | `len` bytes to VRAM address `vaddr` of the page shown (0000h–FFFFh, as `BSAVE`/`BLOAD ,S` see it) |
+| `void d_palette(const uint8_t *pal)` | the 16 colours: 2 bytes each, `0RRR0BBB`, `00000GGG` (as at 7680h or FA80h in a BSAVE file); SCREEN 8 does not use it |
+| `void d_vfill(int16_t x, int16_t y, int16_t w, int16_t h, uint8_t c)` | a rectangle of colour `c` (a byte in SCREEN 8), with the VDP, in the coordinates of the mode |
+
+- **While the application has the screen** DeOSmsx draws nothing (no menus, clock, task bar,
+  messages, `EV_DRAW`), the pointer is hidden, and the keys and clicks go to the window of the
+  application nearest the top: `EV_CLICK` has `EV.x`, `EV.y` in the coordinates of the mode
+  (0–255 across in SCREEN 5 and 8, 0–511 in 6 and 7). The timers go on. Set `DXA_TEXT` if the
+  cursor keys and SPACE should come as keys.
+- **The desktop comes back by itself** with ESC (then the application gets `EV_KEY` with
+  `K_ESC`), with a dialog (`d_message`, `d_ask`, ...: call `d_full_end` first if you want the
+  desktop under it to be whole), and when the application ends. Windows opened meanwhile (the
+  file chooser) are not drawn until then.
+- **Outside the whole screen** `d_vwrite`, `d_palette` and `d_vfill` do nothing.
+- **Memory:** `d_vwrite` takes its data from anywhere, the `d_mem` segment too: read a picture
+  16 KB at a time there with `d_read`, then `d_vwrite` it. On the floppy of an NMS 8250 a
+  SCREEN 7 picture (64 KB) takes about 15 s; nearly all of it is reading.
+- The **Picture Viewer** of DeOSmsx (`PICVIEW.DXA`) works this way: `.SC5`, `.GE5`, `.SC6`,
+  `.SC7`, `.SC8` files of `BSAVE ...,S` (a 7-byte header FEh, start, end, run address).
+  `tools/img2msx.py` makes them from a JPG, PNG... (see the README, "Pictures for the Picture
+  Viewer").
+
+```c
+void show(const char *path)             /* a SCREEN 8 picture of BSAVE; d_mem() done */
+{
+    dfile_t f;
+    uint16_t n, addr = 0;
+    f.pos = 7;                          /* after the header */
+    if (!d_full(8))
+        return;
+    while ((n = d_read(path, (void *)0x4000, 0x4000, &f)) != 0 && n != 0xFFFF) {
+        d_vwrite((void *)0x4000, n, addr);
+        f.pos += n;
+        addr += n;
+    }
+}
+```
+
 ### The clipboard (API 6)
 
 The clipboard is a plain text file, `CLIP.TXT` next to `DEOS.COM` (`CLIP_FILE`; the folder is
@@ -406,8 +454,8 @@ A `.DXI` is a text file, so you can draw it with any editor, also Note Pad on th
 ## 6. Versions
 
 - **Compatibility:** the API only grows: new functions are added at the end of the jump table,
-  and the old ones never change. An application built with this SDK has API 9 in its header,
-  so it needs DeOSmsx 0.13 or later; an older DeOSmsx refuses it with a message. An application
+  and the old ones never change. An application built with this SDK has API 11 in its header,
+  so it needs DeOSmsx 0.17 or later; an older DeOSmsx refuses it with a message. An application
   built for an older API keeps working on newer versions.
 
 | API | DeOSmsx | Added |
@@ -425,6 +473,7 @@ A `.DXI` is a text file, so you can draw it with any editor, also Note Pad on th
 | 9 | 0.14 | no new function: `d_style` takes `TS_TIGHT`; the icon `NAME.DXI` of an application (5b) |
 | 9 | 0.15 | no new function: `EV_DRAW` is drawn off screen and copied to the screen in one go |
 | 10 | 0.16 | `d_busy`: the hourglass pointer until the event ends; `d_toast`: a message on the task bar. The task bar takes the bottom 12 lines: a window should end by y = 200 (DeOSmsx moves it up otherwise) |
+| 11 | 0.17 | the whole screen: `d_full`, `d_full_end`, `d_vwrite`, `d_palette`, `d_vfill`; `K_ESC` after `d_full` |
 
 - **Checking the version:** an application that can do without a newer function may check
   `api_version()` before calling it.
