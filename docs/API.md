@@ -117,6 +117,11 @@ or a dialog is open.
 
 - **Mode:** SCREEN 6, 512×212, 4 colours: `C_DESK` (grey-blue), `C_BLACK`, `C_WHITE`,
   `C_ORANGE`.
+- **Room for windows:** from y = 11 (under the menu bar) to y = 200: from DeOSmsx 0.16 the
+  bottom 12 lines are the task bar. A window that would end lower is moved up; the largest
+  is `WIN_H(176)` high at y = 12. The user can minimize a window (it leaves the screen, its
+  button stays on the task bar: it gets no `EV_DRAW` then) and maximize the windows of the
+  system that can be resized.
 - **Text:** proportional, 8 pixels high (`TEXT_H`). `d_textwidth` gives the width of a string;
   a row of 10 pixels is comfortable.
 - **Window size:** a window of content `w × h` is `WIN_W(w) × WIN_H(h)` (1-pixel frame,
@@ -132,6 +137,8 @@ application's memory. "Error" values are the MSX-DOS 2 error codes unless said o
 | Function | |
 |---|---|
 | `uint8_t api_version(void)` | the API version of the running DeOSmsx (8 for 0.12) |
+| `void d_toast(const char *s)` | API 10: a short message (up to 31 characters) at the right of the task bar for 2–3 seconds, as "Saved": for news that needs no answer |
+| `void d_busy(void)` | API 10: the pointer becomes an hourglass until the event ends (DeOSmsx puts the arrow back by itself). Call it before long work: loading a file, making a page |
 | `uint8_t d_mem(void)` | API 7: a second segment of 16 KB at `4000h–7FFFh`; 1 = done, 0 = no free segment. See below |
 | `void d_exit(void)` | end the application after this event |
 | `void d_home(char *path)` | the folder of `DEOS.COM`, e.g. `"A:\DEOS\"` (ends with `\`; give 80 bytes) |
@@ -417,6 +424,7 @@ A `.DXI` is a text file, so you can draw it with any editor, also Note Pad on th
 | 9 | 0.13 | no new function: `d_fop` takes `DFOP_NOASK` with `DFOP_DELETE` |
 | 9 | 0.14 | no new function: `d_style` takes `TS_TIGHT`; the icon `NAME.DXI` of an application (5b) |
 | 9 | 0.15 | no new function: `EV_DRAW` is drawn off screen and copied to the screen in one go |
+| 10 | 0.16 | `d_busy`: the hourglass pointer until the event ends; `d_toast`: a message on the task bar. The task bar takes the bottom 12 lines: a window should end by y = 200 (DeOSmsx moves it up otherwise) |
 
 - **Checking the version:** an application that can do without a newer function may check
   `api_version()` before calling it.

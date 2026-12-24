@@ -44,5 +44,7 @@
 #define d_open ((void (*)(const char *path))0x0172)
 #define d_mem ((uint8_t (*)(void))0x0175)
 #define d_win_scroll ((uint8_t (*)(uint8_t win, int16_t x, int16_t y, int16_t w, int16_t h, int16_t dy))0x0178)
+#define d_busy ((void (*)(void))0x017B)
+#define d_toast ((void (*)(const char *s))0x017E)
 
 #endif
