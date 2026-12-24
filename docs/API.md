@@ -85,6 +85,10 @@ typedef struct {
 only inside `cx, cy, cw, ch` if drawing is slow: the rest is clipped anyway.
 When `EV_DRAW` comes, that part is **already white**: DeOSmsx fills it before. Do not fill it
 again (a big fill makes the VDP busy, and the next drawing waits for it).
+From DeOSmsx 0.15 what you draw on `EV_DRAW` goes to a hidden page of the video memory, and
+DeOSmsx copies it to the screen when every window is drawn: the user never sees a half-drawn
+window, and you need not do anything for it. Drawing outside `EV_DRAW` goes straight to the screen
+(and the next `EV_DRAW` of that part draws over it).
 
 **Keys:**
 
@@ -412,6 +416,7 @@ A `.DXI` is a text file, so you can draw it with any editor, also Note Pad on th
 | 8 | 0.12 | `d_win_scroll`: part of a window moved by the VDP |
 | 9 | 0.13 | no new function: `d_fop` takes `DFOP_NOASK` with `DFOP_DELETE` |
 | 9 | 0.14 | no new function: `d_style` takes `TS_TIGHT`; the icon `NAME.DXI` of an application (5b) |
+| 9 | 0.15 | no new function: `EV_DRAW` is drawn off screen and copied to the screen in one go |
 
 - **Checking the version:** an application that can do without a newer function may check
   `api_version()` before calling it.
