@@ -175,6 +175,7 @@ typedef struct {
 /* d_style */
 #define TS_BOLD     1
 #define TS_UNDERLINE 2
+#define TS_TIGHT    4           /* 1 pixel between letters (DeOSmsx 0.14; before: ignored) */
 
 #define TEXT_H      8           /* height of the system font */
 #define WIN_NONE    0xFF

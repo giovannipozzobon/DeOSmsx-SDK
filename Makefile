@@ -60,6 +60,8 @@ disk: all
 	for f in NEXTOR.SYS MSXDOS2.SYS; do [ -f "$(DOS)/$$f" ] && cp "$(DOS)/$$f" $(BUILD)/disk/ || true; done
 	cp bin/DEOS.COM bin/DEOS.SYS bin/*.DXA bin/TYPES.CFG $(BUILD)/disk/
 	cp $(DXAS) $(BUILD)/disk/
+	cp bin/*.DXI $(BUILD)/disk/
+	for f in apps/*/*.DXI examples/*/*.DXI; do [ -f "$$f" ] && cp "$$f" $(BUILD)/disk/ || true; done
 
 run: disk
 	tools/run.sh

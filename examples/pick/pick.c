@@ -75,8 +75,7 @@ void dxa_event(void)
         return;
     }
     switch (EV.type) {
-    case EV_DRAW:
-        d_fill(EV.x, EV.y, CW, CH, C_WHITE);
+    case EV_DRAW:                       /* the content is white already */
         d_style(TS_BOLD);
         d_text(EV.x + 6, EV.y + 6, path[0] ? path : "(no file yet)", C_BLACK);
         d_style(0);

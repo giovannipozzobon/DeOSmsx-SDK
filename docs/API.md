@@ -83,6 +83,8 @@ typedef struct {
 **Draw only on `EV_DRAW`.** To change what a window shows, change your data and call
 `d_win_redraw` for the part that changed; DeOSmsx sends the `EV_DRAW` after the event. Draw
 only inside `cx, cy, cw, ch` if drawing is slow: the rest is clipped anyway.
+When `EV_DRAW` comes, that part is **already white**: DeOSmsx fills it before. Do not fill it
+again (a big fill makes the VDP busy, and the next drawing waits for it).
 
 **Keys:**
 
@@ -146,7 +148,7 @@ application's memory. "Error" values are the MSX-DOS 2 error codes unless said o
 | `void d_xorframe(int16_t x, int16_t y, int16_t w, int16_t h)` | an outline drawn with XOR (drawn twice it goes away) |
 | `int16_t d_text(int16_t x, int16_t y, const char *s, uint8_t colour)` | text at x, y (its top); returns the x after it |
 | `uint16_t d_textwidth(const char *s)` | the width of s in pixels (with the current style) |
-| `void d_style(uint8_t style)` | `TS_BOLD`, `TS_UNDERLINE` (or both), 0 = plain; set it back to 0 after use |
+| `void d_style(uint8_t style)` | `TS_BOLD`, `TS_UNDERLINE`, `TS_TIGHT` (1 pixel between letters instead of 2: DeOSmsx 0.14, an older one ignores it), or them together; 0 = plain; set it back to 0 after use |
 | `void d_icon(uint8_t icon, int16_t x, int16_t y)` | a 32×16 system icon: `ICON_FLOPPY`, `ICON_HARDDISK`, `ICON_RAMDISK`, `ICON_TRASH`, `ICON_TRASH_FULL`, `ICON_FOLDER`, `ICON_PARENT`, `ICON_FILE`, `ICON_TEXT`, `ICON_PROGRAM`, `ICON_APP`, `ICON_PICTURE` |
 
 ### Windows
@@ -343,6 +345,53 @@ The icon is one of `file, text, program, app, picture`. The application is a `.D
 DeOSmsx quits, and back after it). An application named here gets the file with `d_arg`. To
 have your application open a type of file, add a line and copy the `.DXA` next to `DEOS.COM`.
 
+## 5b. The icon of an application: NAME.DXI
+
+An application `NAME.DXA` shows its own icon in the disk windows when `NAME.DXI` is in the same
+folder (DeOSmsx 0.14 or later; older versions show the icon of `.DXA` and the `.DXI` as a
+file). Without it, or when it is not a good icon, it has the icon of its type (`app` in
+`TYPES.CFG`). The disk windows do not show `.DXI` files (Commander does).
+
+A `.DXI` is a text file, so you can draw it with any editor, also Note Pad on the MSX:
+16 lines of pixels of 32 characters each (an icon is 32 x 16 pixels, 4 colours):
+
+| Character | Colour |
+|---|---|
+| `.` | transparent (the window shows through) |
+| `#` | black |
+| `o` | white |
+| `*` | orange |
+
+```
+# HELLO.DXI -- the icon of HELLO.DXA
+................................
+.......##################.......
+.......#oooooooooooooooo#.......
+.......#o**************o#.......
+.......#oooooooooooooooo#.......
+.......#o#o#o###o#oo#ooo#.......
+.......#o###o##oo#oo#ooo#.......
+.......#o#o#o###o##o##oo#.......
+.......#oooooooooooooooo#.......
+.......##################.......
+................................
+................................
+................................
+................................
+................................
+................................
+```
+
+- Shorter lines are filled with `.`; any other character is transparent too.
+- Empty lines, lines starting with `# ` (comments) and lines starting with `=` are skipped.
+- A file with fewer than 16 lines of pixels is not an icon. Lines after the 16th are ignored.
+- End of line: CR LF or LF.
+- DeOSmsx reads an icon once and keeps it in video memory, with the size, date and time of
+  the file: change the `.DXI` and the window shows the new icon the next time it reads the
+  folder. It keeps up to 32 icons of applications at a time.
+- In this SDK, put `NAME.DXI` in the folder of your application (`apps/<name>/`): `make disk`
+  copies it next to the `.DXA`. `bin/` has the icons of the applications of DeOSmsx.
+
 ## 6. Versions
 
 - **Compatibility:** the API only grows: new functions are added at the end of the jump table,
@@ -362,6 +411,7 @@ have your application open a type of file, add a line and copy the `.DXA` next t
 | 7 | 0.11 | `d_mem`: a second 16 KB segment in page 1 |
 | 8 | 0.12 | `d_win_scroll`: part of a window moved by the VDP |
 | 9 | 0.13 | no new function: `d_fop` takes `DFOP_NOASK` with `DFOP_DELETE` |
+| 9 | 0.14 | no new function: `d_style` takes `TS_TIGHT`; the icon `NAME.DXI` of an application (5b) |
 
 - **Checking the version:** an application that can do without a newer function may check
   `api_version()` before calling it.
@@ -378,5 +428,10 @@ have your application open a type of file, add a line and copy the `.DXA` next t
   pointer also went wrong (the index was kept in IY, then IY was reused): copy the pointer to a
   local first.
 - Keep `EV_DRAW` fast. Redraw only what changed (`d_win_redraw` with a rectangle).
+- Loops over every character (widths, copies, searches) are where an application spends its
+  time: SDCC makes them 3-5 times slower than assembly. A small `__naked` function with
+  `__asm ... __endasm;` is worth it for the hottest ones (the Markdown reader: 0.11 s less a
+  page). Parameters: an 8-bit one in `A`, a 16-bit one in `HL`; results in `A` or `DE`; pass
+  any more in global variables.
 - The pointer may also be a joystick or the cursor keys: make everything work with the keys
   too.

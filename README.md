@@ -89,13 +89,15 @@ The rules, in short (all of them in [docs/API.md](docs/API.md)):
 - **Ending:** the application ends when its last window closes, or with `d_exit()`.
 - **Opening files:** to have it open a type of file, add a line to `TYPES.CFG`; it gets the
   file with `d_arg`.
+- **Its icon:** draw it in `<NAME>.DXI`, a text file of 16 lines of 32 characters, next to the
+  `.DXA` (see [docs/API.md](docs/API.md), 5b; `examples/hello/HELLO.DXI`).
 
 ## On a real MSX
 
 - **What it needs:** an MSX2 with MSX-DOS 2 or Nextor, and more than 128 KB of RAM to run
   applications (a memory mapper expansion: Mega-Mapper, PicoVerse...).
-- **Installing:** copy `bin/DEOS.COM`, `bin/DEOS.SYS`, `bin/*.DXA`, `bin/TYPES.CFG`,
-  `bin/LICENSE.txt` (it becomes `LICENSE.TXT` on the MSX disk) and your `.DXA` files into the
+- **Installing:** copy `bin/DEOS.COM`, `bin/DEOS.SYS`, `bin/*.DXA`, `bin/*.DXI`, `bin/TYPES.CFG`,
+  `bin/LICENSE.txt` (it becomes `LICENSE.TXT` on the MSX disk) and your `.DXA` (and `.DXI`) files into the
   same folder of the disk. *DeOS > About* points to `LICENSE.TXT` next to `DEOS.COM`, and the
   licence asks that it goes with the binaries.
   `DEOS.COM` and `DEOS.SYS` go together: since 0.10 DeOSmsx refuses a `DEOS.SYS` of another
