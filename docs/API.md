@@ -20,8 +20,9 @@ The declarations are in [include/deos.h](../include/deos.h) and
   event block `EV` at `C000h` and the stack. Keep local arrays small; put big buffers in
   variables or in `dxa_free`.
 - **Two at a time:** at most two applications run together. On an MSX2 with only 128 KB of
-  RAM there is no free segment for applications ("Not enough free memory"): a memory
-  expansion is needed.
+  RAM (DeOSmsx 0.17.1 or later) there is room for one application, without `d_mem`; the
+  second one gets "Not enough free memory", and the system modules are loaded from the disk
+  more often (slower). A memory expansion gives room for both.
 - **What it defines:** an application defines three things. `dxa_init` opens the windows;
   `dxa_event` gets every event.
 

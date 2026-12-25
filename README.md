@@ -142,8 +142,10 @@ nearly all of it is reading the disk.
 
 ## On a real MSX
 
-- **What it needs:** an MSX2 with MSX-DOS 2 or Nextor, and more than 128 KB of RAM to run
-  applications (a memory mapper expansion: Mega-Mapper, PicoVerse...).
+- **What it needs:** an MSX2 with MSX-DOS 2 or Nextor. With 128 KB of RAM one application runs
+  at a time (DeOSmsx 0.17.1 or later) and the system is slower, because its modules are read
+  from the disk more often; with a memory mapper expansion (Mega-Mapper, PicoVerse...) two
+  applications run together and everything stays in memory.
 - **Installing:** copy `bin/DEOS.COM`, `bin/DEOS.SYS`, `bin/*.DXA`, `bin/*.DXI`, `bin/TYPES.CFG`,
   `bin/LICENSE.txt` (it becomes `LICENSE.TXT` on the MSX disk) and your `.DXA` (and `.DXI`) files into the
   same folder of the disk. *DeOS > About* points to `LICENSE.TXT` next to `DEOS.COM`, and the
