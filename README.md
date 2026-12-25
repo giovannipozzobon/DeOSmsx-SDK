@@ -159,7 +159,7 @@ nearly all of it is reading the disk.
 
 `bin/VERSION` is the version of DeOSmsx in `bin/`; `API_VERSION` in `include/deos.h` the API.
 The API only grows, so applications built with an older SDK keep working on a newer DeOSmsx.
-An application built with this SDK needs DeOSmsx 0.17 or later. The history is in
+An application built with this SDK needs DeOSmsx 0.18 or later. The history is in
 [docs/API.md](docs/API.md#6-versions).
 
 ## Licences

@@ -1,4 +1,4 @@
-# DeOSmsx application API (API 11, DeOSmsx 0.17)
+# DeOSmsx application API (API 12, DeOSmsx 0.18)
 
 This is the reference for writing DeOSmsx applications (`.DXA` files) in C with SDCC.
 The declarations are in [include/deos.h](../include/deos.h) and
@@ -208,6 +208,15 @@ Every event names its window in `EV.win`: an application with two windows looks 
 | `uint16_t d_dir(const char *folder, dentry_t *buf, uint16_t max)` | API 5: the files and folders of `folder` (`"A:\DIR\"`, ending with `\`) into `buf`, at most `max`: how many, `0xFFFF` = error. Not `.`, `..` and hidden files. Unsorted |
 | `void d_fop(uint8_t op, const char *src, const char *dst)` | API 5: a file operation, see below |
 | `void d_open(const char *path)` | API 5: open a file as a double click on the desktop would: with the application of its type (`TYPES.CFG`); a `.DXA` starts; an MSX-DOS program asks first. Done after the event |
+| `uint8_t d_fopen(const char *path, dfile_t *f)` | API 12: open a file for reading and keep it open: the number for `d_fread` and `d_fclose` (0 or 1), `0xFF` = it cannot be opened, or two are open already. With `f`: `f->pos` = 0, `f->size` = the size of the file |
+| `uint16_t d_fread(uint8_t fd, void *buf, uint16_t max, dfile_t *f)` | API 12: at most `max` bytes of file `fd`: from `f->pos`, which moves on by what was read; with `f` = 0, from where the last read ended. 0 = at the end, `0xFFFF` = error |
+| `void d_fclose(uint8_t fd)` | API 12: close it. DeOSmsx closes the files still open when the application ends |
+
+- **`d_read` or `d_fread`?** `d_read` opens and closes the file at every call; `d_fread` keeps
+  it open. For a large file read in many pieces `d_fread` is much faster: the Picture Viewer
+  shows a SCREEN 7 picture (64 KB) in 9.6 s instead of 15 s. Two files at a time; an open file
+  cannot be moved or deleted (MSX-DOS 2: "File is already in use"), so close it when it is no
+  longer needed.
 
 ```c
 typedef struct { uint32_t pos; uint32_t size; } dfile_t;
@@ -313,8 +322,8 @@ SCREEN 8) while it shows something, a picture for example; the desktop stays in 
   file chooser) are not drawn until then.
 - **Outside the whole screen** `d_vwrite`, `d_palette` and `d_vfill` do nothing.
 - **Memory:** `d_vwrite` takes its data from anywhere, the `d_mem` segment too: read a picture
-  16 KB at a time there with `d_read`, then `d_vwrite` it. On the floppy of an NMS 8250 a
-  SCREEN 7 picture (64 KB) takes about 15 s; nearly all of it is reading.
+  16 KB at a time there with `d_fread`, then `d_vwrite` it. On the floppy of an NMS 8250 a
+  SCREEN 7 picture (64 KB) takes about 10 s; nearly all of it is reading.
 - The **Picture Viewer** of DeOSmsx (`PICVIEW.DXA`) works this way: `.SC5`, `.GE5`, `.SC6`,
   `.SC7`, `.SC8` files of `BSAVE ...,S` (a 7-byte header FEh, start, end, run address).
   `tools/img2msx.py` makes them from a JPG, PNG... (see the README, "Pictures for the Picture
@@ -325,14 +334,16 @@ void show(const char *path)             /* a SCREEN 8 picture of BSAVE; d_mem() 
 {
     dfile_t f;
     uint16_t n, addr = 0;
-    f.pos = 7;                          /* after the header */
-    if (!d_full(8))
+    uint8_t fd = d_fopen(path, &f);
+    if (fd == 0xFF)
         return;
-    while ((n = d_read(path, (void *)0x4000, 0x4000, &f)) != 0 && n != 0xFFFF) {
-        d_vwrite((void *)0x4000, n, addr);
-        f.pos += n;
-        addr += n;
-    }
+    f.pos = 7;                          /* after the header */
+    if (d_full(8))
+        while ((n = d_fread(fd, (void *)0x4000, 0x4000, &f)) != 0 && n != 0xFFFF) {
+            d_vwrite((void *)0x4000, n, addr);
+            addr += n;                  /* d_fread moved f.pos on */
+        }
+    d_fclose(fd);
 }
 ```
 
@@ -455,8 +466,8 @@ A `.DXI` is a text file, so you can draw it with any editor, also Note Pad on th
 ## 6. Versions
 
 - **Compatibility:** the API only grows: new functions are added at the end of the jump table,
-  and the old ones never change. An application built with this SDK has API 11 in its header,
-  so it needs DeOSmsx 0.17 or later; an older DeOSmsx refuses it with a message. An application
+  and the old ones never change. An application built with this SDK has API 12 in its header,
+  so it needs DeOSmsx 0.18 or later; an older DeOSmsx refuses it with a message. An application
   built for an older API keeps working on newer versions.
 
 | API | DeOSmsx | Added |
@@ -475,6 +486,7 @@ A `.DXI` is a text file, so you can draw it with any editor, also Note Pad on th
 | 9 | 0.15 | no new function: `EV_DRAW` is drawn off screen and copied to the screen in one go |
 | 10 | 0.16 | `d_busy`: the hourglass pointer until the event ends; `d_toast`: a message on the task bar. The task bar takes the bottom 12 lines: a window should end by y = 200 (DeOSmsx moves it up otherwise) |
 | 11 | 0.17 | the whole screen: `d_full`, `d_full_end`, `d_vwrite`, `d_palette`, `d_vfill`; `K_ESC` after `d_full` |
+| 12 | 0.18 | files kept open: `d_fopen`, `d_fread`, `d_fclose`. The header of a `.DXA` says the API of the SDK again (from DeOSmsx 0.8 to 0.17 it said 6 by mistake, so an application could start on a DeOSmsx too old for it) |
 
 - **Checking the version:** an application that can do without a newer function may check
   `api_version()` before calling it.

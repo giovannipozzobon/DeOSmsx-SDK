@@ -51,5 +51,8 @@
 #define d_vwrite ((void (*)(const void *buf, uint16_t len, uint16_t vaddr))0x0187)
 #define d_palette ((void (*)(const uint8_t *pal))0x018A)
 #define d_vfill ((void (*)(int16_t x, int16_t y, int16_t w, int16_t h, uint8_t c))0x018D)
+#define d_fopen ((uint8_t (*)(const char *path, dfile_t *f))0x0190)
+#define d_fread ((uint16_t (*)(uint8_t fd, void *buf, uint16_t max, dfile_t *f))0x0193)
+#define d_fclose ((void (*)(uint8_t fd))0x0196)
 
 #endif

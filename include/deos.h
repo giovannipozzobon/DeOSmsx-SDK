@@ -66,13 +66,22 @@
  * window it had on top. ESC, a dialog (d_message, d_ask...) or the end of
  * the application bring the desktop back by themselves; after ESC the
  * application gets EV_KEY with K_ESC. Call d_full again to change mode.
+ * API 12 (DeOSmsx 0.18) added files kept open while they are read:
+ * d_fopen(path, f) opens one for reading (the number to give the others,
+ * 0xFF = it cannot; f may be 0, else f->pos = 0 and f->size = its size);
+ * d_fread(fd, buf, max, f) reads from f->pos (and moves f->pos on), or,
+ * with f = 0, from where the last read ended: the bytes read, 0 at the
+ * end, 0xFFFF on an error; d_fclose(fd). Two files at a time; DeOSmsx
+ * closes what is still open when the application ends. On a floppy every
+ * opening costs about half a second: d_fread saves it, d_read does not.
+ * buf may be in the d_mem segment, as with d_read.
  */
 #ifndef DEOS_H
 #define DEOS_H
 
 #include <stdint.h>
 
-#define API_VERSION 9
+#define API_VERSION 12
 
 /* d_time, d_settime (API 2) */
 typedef struct {
@@ -82,7 +91,8 @@ typedef struct {
     uint8_t hour, min, sec;
 } dt_t;
 
-/* d_read (API 4): where to read; the size of the file comes back */
+/* d_read (API 4), d_fopen and d_fread (API 12): where to read; the size of
+   the file comes back */
 typedef struct {
     uint32_t pos;
     uint32_t size;
