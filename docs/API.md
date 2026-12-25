@@ -1,4 +1,4 @@
-# DeOSmsx application API (API 12, DeOSmsx 0.18)
+# DeOSmsx application API (API 13, DeOSmsx 0.19)
 
 This is the reference for writing DeOSmsx applications (`.DXA` files) in C with SDCC.
 The declarations are in [include/deos.h](../include/deos.h) and
@@ -142,6 +142,7 @@ application's memory. "Error" values are the MSX-DOS 2 error codes unless said o
 | `void d_toast(const char *s)` | API 10: a short message (up to 31 characters) at the right of the task bar for 2–3 seconds, as "Saved": for news that needs no answer |
 | `void d_busy(void)` | API 10: the pointer becomes an hourglass until the event ends (DeOSmsx puts the arrow back by itself). Call it before long work: loading a file, making a page |
 | `uint8_t d_mem(void)` | API 7: a second segment of 16 KB at `4000h–7FFFh`; 1 = done, 0 = no free segment. See below |
+| `void d_unzx0(const void *src, void *dst)` | API 13: unpack data packed with ZX0 (`tools/zx0.py`) from `src` to `dst`. In place too, when the packed data ends where the room ends and `zx0.in_place_ok` says so. About 13–30 KB a second (faster for drawings than for photos) |
 | `void d_exit(void)` | end the application after this event |
 | `void d_home(char *path)` | the folder of `DEOS.COM`, e.g. `"A:\DEOS\"` (ends with `\`; give 80 bytes) |
 | `void d_arg(char *path)` | API 2: the document the application was started with (a double click on a file whose type, in `TYPES.CFG`, names this application), `""` if none (80 bytes) |
@@ -327,7 +328,11 @@ SCREEN 8) while it shows something, a picture for example; the desktop stays in 
 - The **Picture Viewer** of DeOSmsx (`PICVIEW.DXA`) works this way: `.SC5`, `.GE5`, `.SC6`,
   `.SC7`, `.SC8` files of `BSAVE ...,S` (a 7-byte header FEh, start, end, run address).
   `tools/img2msx.py` makes them from a JPG, PNG... (see the README, "Pictures for the Picture
-  Viewer").
+  Viewer"). From DeOSmsx 0.19 it also opens compressed pictures `.SZ5`–`.SZ8`
+  (`img2msx.py --zx0`): `ZP1` and the mode, then blocks of a 6-byte header {VRAM address,
+  length, packed length (0 = stored)} and their bytes, each block at most 16 128 bytes. The
+  viewer reads a block at the end of the `d_mem` segment with `d_fread`, unpacks it in place
+  to 4000h with `d_unzx0`, then `d_vwrite`s it. Drawings show in about half the time.
 
 ```c
 void show(const char *path)             /* a SCREEN 8 picture of BSAVE; d_mem() done */
@@ -466,8 +471,8 @@ A `.DXI` is a text file, so you can draw it with any editor, also Note Pad on th
 ## 6. Versions
 
 - **Compatibility:** the API only grows: new functions are added at the end of the jump table,
-  and the old ones never change. An application built with this SDK has API 12 in its header,
-  so it needs DeOSmsx 0.18 or later; an older DeOSmsx refuses it with a message. An application
+  and the old ones never change. An application built with this SDK has API 13 in its header,
+  so it needs DeOSmsx 0.19 or later; an older DeOSmsx refuses it with a message. An application
   built for an older API keeps working on newer versions.
 
 | API | DeOSmsx | Added |
@@ -487,6 +492,7 @@ A `.DXI` is a text file, so you can draw it with any editor, also Note Pad on th
 | 10 | 0.16 | `d_busy`: the hourglass pointer until the event ends; `d_toast`: a message on the task bar. The task bar takes the bottom 12 lines: a window should end by y = 200 (DeOSmsx moves it up otherwise) |
 | 11 | 0.17 | the whole screen: `d_full`, `d_full_end`, `d_vwrite`, `d_palette`, `d_vfill`; `K_ESC` after `d_full` |
 | 12 | 0.18 | files kept open: `d_fopen`, `d_fread`, `d_fclose`. The header of a `.DXA` says the API of the SDK again (from DeOSmsx 0.8 to 0.17 it said 6 by mistake, so an application could start on a DeOSmsx too old for it) |
+| 13 | 0.19 | `d_unzx0`: ZX0 unpacking (`tools/zx0.py`); the Picture Viewer opens compressed pictures `.SZ5`–`.SZ8` |
 
 - **Checking the version:** an application that can do without a newer function may check
   `api_version()` before calling it.

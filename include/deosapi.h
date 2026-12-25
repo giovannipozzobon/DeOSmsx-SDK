@@ -54,5 +54,6 @@
 #define d_fopen ((uint8_t (*)(const char *path, dfile_t *f))0x0190)
 #define d_fread ((uint16_t (*)(uint8_t fd, void *buf, uint16_t max, dfile_t *f))0x0193)
 #define d_fclose ((void (*)(uint8_t fd))0x0196)
+#define d_unzx0 ((void (*)(const void *src, void *dst))0x0199)
 
 #endif

@@ -25,6 +25,7 @@ src/fpick.c         the file chooser's code
 tools/ihx2com.py    SDCC's output -> .DXA (and a check of the memory limits)
 tools/run.sh        DeOSmsx in openMSX
 tools/img2msx.py    a JPG, PNG... picture -> .SC5/.SC6/.SC7/.SC8 for the Picture Viewer
+tools/zx0.py        ZX0 compressor (for d_unzx0) and the compressed pictures of img2msx.py
 docs/API.md         the reference: memory, events, every function
 examples/hello/     a window, drawing, clicks, keys, a timer
 examples/dirlist/   a folder as a list: d_dir, d_open, d_fop, the File menu
@@ -114,6 +115,8 @@ python3 tools/img2msx.py photo.jpg                       # PHOTO.SC8
 python3 tools/img2msx.py photo.jpg -m 7 -o HOLIDAY.SC7   # SCREEN 7, its name
 python3 tools/img2msx.py logo.png -m 5 --no-dither       # flat colours, no dots
 python3 tools/img2msx.py photo.jpg --preview look.png    # also a PNG to check on the PC
+python3 tools/img2msx.py logo.png -m 5 --zx0             # LOGO.SZ5, compressed
+python3 tools/img2msx.py PHOTO.SC8 --zx0                 # an existing BSAVE file -> PHOTO.SZ8
 ```
 
 | Option | |
@@ -126,6 +129,7 @@ python3 tools/img2msx.py photo.jpg --preview look.png    # also a PNG to check o
 | `--stretch` | stretch it to the screen |
 | `--no-dither` | no dithering: better for drawings and logos with flat colours |
 | `-o NAME.SC8` | the name of the file (the default: the picture's name in 8.3 capitals) |
+| `--zx0` | a compressed picture `NAME.SZ5`–`NAME.SZ8` (DeOSmsx 0.19 or later): a block is compressed only when it then loads faster |
 | `--preview file.png` | a 512 × 424 PNG that shows how it will look on the MSX |
 
 Copy the file to the MSX disk, any folder: DeOSmsx knows the extensions from `TYPES.CFG`, and
@@ -137,8 +141,10 @@ The files are the same as BASIC's `BSAVE "NAME.SC8",0,&HD3FF,S` writes, so they 
 BASIC: `SCREEN 8: BLOAD "PHOTO.SC8",S`, or for SCREEN 5 and 7 `BLOAD "NAME.SC7",S:COLOR=RESTORE`
 for the palette.
 
-On the floppy of an NMS 8250 a picture takes about 10 s (SCREEN 5) to 15 s (SCREEN 7) to load:
-nearly all of it is reading the disk.
+On the floppy of an NMS 8250 a picture takes about 6 s (SCREEN 5) to 10 s (SCREEN 7) to load:
+nearly all of it is reading the disk. A compressed `.SZ?` file (`--zx0`) loads faster: drawings
+with flat colours in about half the time (4–5 s), photos a little faster (the dots of dithering
+compress badly). Compressed files need DeOSmsx 0.19 and do not load in BASIC.
 
 ## On a real MSX
 

@@ -75,13 +75,19 @@
  * closes what is still open when the application ends. On a floppy every
  * opening costs about half a second: d_fread saves it, d_read does not.
  * buf may be in the d_mem segment, as with d_read.
+ * API 13 (DeOSmsx 0.19) added d_unzx0(src, dst): data packed with ZX0
+ * (tools/zx0.py of the SDK) unpacked from src to dst. Data that ends at the
+ * end of the room it unpacks into may be unpacked in place when zx0.py says
+ * so (in_place_ok). Speed: about 13-30 KB a second, faster for data with
+ * fewer, longer matches (drawings) than for photos; a floppy reads about
+ * 10 KB a second, so packing pays when it saves more than it costs.
  */
 #ifndef DEOS_H
 #define DEOS_H
 
 #include <stdint.h>
 
-#define API_VERSION 12
+#define API_VERSION 13
 
 /* d_time, d_settime (API 2) */
 typedef struct {

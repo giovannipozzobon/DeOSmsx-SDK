@@ -6,6 +6,8 @@ BLOAD "NAME.SC8",S.
     python3 tools/img2msx.py photo.jpg                 -> PHOTO.SC8
     python3 tools/img2msx.py photo.jpg -m 7 -o CAT.SC7
     python3 tools/img2msx.py logo.png -m 5 --fill --preview logo-msx.png
+    python3 tools/img2msx.py photo.jpg -m 7 --zx0         -> PHOTO.SZ7
+    python3 tools/img2msx.py OLD.SC5 --zx0                -> OLD.SZ5
 
 Modes (-m):
     5   SCREEN 5, 256 x 212, 16 colours of 512: a palette made for the picture
@@ -24,12 +26,28 @@ The file is what BSAVE "NAME",0,end,S writes: a 7-byte header (FEh, start
 SCREEN 5, 6, 7 the palette (at 7680h, or FA80h in SCREEN 7), so the Picture
 Viewer and COLOR=RESTORE in BASIC show its colours.
 
+With --zx0 the file is compressed (.SZ5-.SZ8, DeOSmsx 0.19 or later): the
+Picture Viewer reads less from the disk, often a third or less of a BSAVE
+file. BASIC cannot load it. The format: "ZP1" and the SCREEN (5-8), then
+blocks: VRAM address, length (at most 16128), packed length (2 bytes each,
+little endian), the packed bytes (ZX0, tools/zx0.py; stored as they are
+when the packed length is the length); a block of length 0 ends. A block
+is packed only when that loads faster: unpacking a photo with dithering
+(many short pieces) can take longer than reading it, so such a block is
+stored as it is and the file is never slower than a BSAVE one. Drawings
+and flat colours load two or three times faster. An
+existing BSAVE picture (.SC5-.SC8, .GE5) can be given instead of an image:
+--zx0 compresses it as it is.
+
 Needs Python 3 and Pillow (pip install pillow). MIT licence, as the SDK.
 """
 import argparse
 import os
 import re
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import zx0  # noqa: E402
 
 try:
     from PIL import Image
@@ -45,6 +63,24 @@ MODES = {
     8: (256, 8, 0xD3FF, None),
 }
 EXT = {5: "SC5", 6: "SC6", 7: "SC7", 8: "SC8"}
+ROOM = 16384                    # the second segment of the Picture Viewer
+BLOCK = ROOM - 256              # a block unpacked in place needs a little room more
+
+
+def packed(mode, vram):
+    """the compressed file (.SZ5-.SZ8) of a picture: vram from VRAM 0000h"""
+    out = bytearray(b"ZP1" + bytes([mode]))
+    for at in range(0, len(vram), BLOCK):
+        part = vram[at:at + BLOCK]
+        p = zx0.compress(part)
+        if zx0.decompress(p) != part:
+            sys.exit("img2msx: ZX0 does not unpack right")
+        # packed only when that loads faster (zx0.faster: measured times)
+        if not zx0.faster(p, len(part)) or not zx0.in_place_ok(p, len(part), ROOM):
+            p = part                    # stored as it is: as fast as a BSAVE file
+        out += at.to_bytes(2, "little") + len(part).to_bytes(2, "little")
+        out += len(p).to_bytes(2, "little") + p
+    return bytes(out + bytes(6))
 
 
 def to8(v3):
@@ -151,7 +187,26 @@ def main():
                    help="stretch the picture to the screen")
     ap.add_argument("--no-dither", action="store_true", help="no dithering (flat colours)")
     ap.add_argument("--preview", metavar="PNG", help="also a PNG that shows how it will look")
+    ap.add_argument("-z", "--zx0", action="store_true",
+                    help="compressed (.SZ5-.SZ8): faster to load, for the Picture Viewer only")
     a = ap.parse_args()
+
+    raw = open(a.image, "rb").read()
+    ext = os.path.splitext(a.image)[1].upper()
+    if raw[:1] == b"\xFE" and ext in (".SC5", ".SC6", ".SC7", ".SC8", ".GE5"):
+        # a BSAVE picture already: compressed as it is
+        if not a.zx0:
+            sys.exit("img2msx: this is an MSX picture already: --zx0 compresses it")
+        mode = 5 if ext == ".GE5" else int(ext[3])
+        start = raw[1] | raw[2] << 8
+        if start:
+            sys.exit("img2msx: a BSAVE picture that starts at 0000h is needed")
+        out = a.output or (os.path.splitext(os.path.basename(a.image))[0][:8].upper() + ".SZ" + str(mode))
+        data = packed(mode, raw[7:])
+        with open(out, "wb") as f:
+            f.write(data)
+        print(f"img2msx: {out}: SCREEN {mode}, {len(raw)} -> {len(data)} bytes")
+        return
 
     mode = a.mode
     width, bits, end, pal_at = MODES[mode]
@@ -169,15 +224,18 @@ def main():
     assert len(vram) == end + 1
 
     out = a.output or msx_name(a.image, mode)
+    if a.zx0 and not a.output:
+        out = out[:-3] + "SZ" + str(mode)
     head = bytes([0xFE, 0, 0, end & 255, end >> 8, 0, 0])
+    data = packed(mode, bytes(vram)) if a.zx0 else head + vram
     with open(out, "wb") as f:
-        f.write(head + vram)
+        f.write(data)
     if a.preview:
         preview(a.preview, pixels, cols, width)
     base = os.path.basename(out)
     if not re.fullmatch(r"[A-Za-z0-9_$&#%'()@^{}~!-]{1,8}\.[A-Za-z0-9]{3}", base):
         print(f"img2msx: note: {base} is not an MSX-DOS 8.3 name: rename it on the MSX disk")
-    print(f"img2msx: {out}: SCREEN {mode}, {width} x {H}, {len(head) + len(vram)} bytes")
+    print(f"img2msx: {out}: SCREEN {mode}, {width} x {H}, {len(data)} bytes")
 
 
 main()
