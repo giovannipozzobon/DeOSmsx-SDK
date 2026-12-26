@@ -416,6 +416,8 @@ user acted on, and you call your function for it.
   or a field looks right 14 high, a check box or a radio button 12, a list 2 + 10 a row. A list
   with more items than rows gets a scroll bar: a click in its upper or lower half shows the page
   before or after.
+- **Background:** a button fills its inside white before its frame, so it reads on any
+  background, for example on a bar of `C_DESK` (from DeOSmsx 0.23).
 - **`flags`:** `CF_OFF` draws it grey and it takes no clicks; `CF_FOCUS` is the field or list
   that takes the keys (set it on one at the start). TAB moves the focus to the next field or list.
 - **Keys in a field:** characters, BS, DEL, LEFT, RIGHT, HOME. Set `DXA_TEXT` in `dxa_info`, so
