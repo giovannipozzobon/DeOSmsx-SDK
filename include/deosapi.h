@@ -55,5 +55,8 @@
 #define d_fread ((uint16_t (*)(uint8_t fd, void *buf, uint16_t max, dfile_t *f))0x0193)
 #define d_fclose ((void (*)(uint8_t fd))0x0196)
 #define d_unzx0 ((void (*)(const void *src, void *dst))0x0199)
+#define d_ctl ((dctl_p (*)(uint8_t win, dctl_t *form))0x019C)
+#define d_bits ((void (*)(int16_t x, int16_t y, int16_t w, int16_t h, const uint8_t *data))0x019F)
+#define d_vread ((void (*)(void *buf, uint16_t len, uint16_t vaddr))0x01A2)
 
 #endif

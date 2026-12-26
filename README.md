@@ -30,6 +30,7 @@ docs/API.md         the reference: memory, events, every function
 examples/hello/     a window, drawing, clicks, keys, a timer
 examples/dirlist/   a folder as a list: d_dir, d_open, d_fop, the File menu
 examples/pick/      the file chooser (fpick): pick a file, see its size, open it
+examples/form/      ready-made controls (d_ctl): a field, check boxes, radio buttons, a list, buttons
 bin/                DeOSmsx itself, ready to run (see "Licences")
 webmsx/             a disk that boots DeOSmsx, for WebMSX or openMSX
 Makefile
@@ -98,8 +99,13 @@ The rules, in short (all of them in [docs/API.md](docs/API.md)):
 
 The Picture Viewer of DeOSmsx (`PICVIEW.DXA`) shows MSX2 pictures on the whole screen: a double
 click on a `.SC5`, `.SC6`, `.SC7` or `.SC8` file opens it; the right arrow (or SPACE) shows the
-next picture of the folder, the left arrow the one before, ESC or a click goes back to the
-desktop. `tools/img2msx.py` makes these files from an ordinary picture (JPG, PNG, GIF, BMP:
+next picture of the folder (in the order of their names), the left arrow the one before, ESC or
+a click goes back to the desktop. From DeOSmsx 0.21: `S` starts a slide show, a picture every
+5 seconds (`S` again stops it), `R` the same in random order, `1`–`9` a picture every 1–9
+seconds; a picture saved without its palette takes the one of `NAME.PL5` (`.PL6`, `.PL7`) next to
+it, 32 bytes as they are or saved with BSAVE. From DeOSmsx 0.22, `W` shows the picture in a window of the
+desktop, in its 4 colours (dithered), with scroll bars; RETURN goes back to the whole screen, `Q`
+closes it. `tools/img2msx.py` makes these files from an ordinary picture (JPG, PNG, GIF, BMP:
 whatever [Pillow](https://python-pillow.org/) reads).
 
 **Once:** install Pillow.

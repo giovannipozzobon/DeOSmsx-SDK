@@ -1,4 +1,4 @@
-# DeOSmsx application API (API 13, DeOSmsx 0.19)
+# DeOSmsx application API (API 15, DeOSmsx 0.22)
 
 This is the reference for writing DeOSmsx applications (`.DXA` files) in C with SDCC.
 The declarations are in [include/deos.h](../include/deos.h) and
@@ -352,6 +352,108 @@ void show(const char *path)             /* a SCREEN 8 picture of BSAVE; d_mem() 
 }
 ```
 
+### Pixels in a window (API 15)
+
+| Function | |
+|---|---|
+| `void d_bits(int16_t x, int16_t y, int16_t w, int16_t h, const uint8_t *data)` | on `EV_DRAW`: `h` rows of `w` pixels at `x, y` (screen coordinates), clipped like `d_fill`. 4 pixels a byte, the first in bits 7-6, the colours `C_DESK`, `C_BLACK`, `C_WHITE`, `C_ORANGE`; a row is `(w + 3) / 4` bytes |
+| `void d_vread(void *buf, uint16_t len, uint16_t vaddr)` | the other way of `d_vwrite`, only while the application has the whole screen: `len` bytes of VRAM from `vaddr` of the page shown |
+
+- **The data** of both must be in the application's own memory (8000h–BFFFh), **not** in the
+  `d_mem` segment: copy a row from there to a buffer first.
+- **Speed:** DeOSmsx keeps a window at an x that is a multiple of 4, and its content starts one
+  pixel after it (`EV.x` is 1 more than a multiple of 4). Where your rows cover whole bytes of the
+  screen, 4 pixels go to the VDP at a time (HMMC); the 0–3 pixels at each end go one at a time
+  (LMMC, much slower). Draw from `EV.x - 1` (the first pixel under the frame) and scroll in steps
+  of 4 pixels, and only the ends cost more. The Picture Viewer draws its 495 × 164 view in about
+  1.9 s in openMSX, one `d_bits` a row.
+- **From the whole screen to a window:** a window opened while the application has the whole
+  screen is not drawn until `d_full_end`, which draws everything once (from DeOSmsx 0.22).
+
+```c
+static uint8_t row[128];                    /* 512 pixels */
+
+void draw(void)                             /* EV_DRAW: stripes in the window */
+{
+    int16_t y;
+    uint8_t i;
+    for (i = 0; i < 128; i++)
+        row[i] = (i & 4) ? 0x55 : 0xAA;     /* black, white */
+    for (y = EV.cy; y < EV.cy + EV.ch; y++)
+        d_bits(EV.x - 1, y, 512, 1, row);
+}
+```
+
+- The **Picture Viewer** of DeOSmsx uses them: `W` on the whole screen reads the picture back
+  with `d_vread`, turns it into the 4 colours of the desktop (the nearest colour with a 2 × 2
+  ordered dithering, a 256-byte table for a byte at a time) in the `d_mem` segment, and shows it
+  in a window with scroll bars.
+
+### Ready-made controls (API 14)
+
+Buttons, check boxes, radio buttons, text fields and lists: describe them in a table of
+`dctl_t` that ends with `CT_END`, and give **every event** of the window to `d_ctl`. DeOSmsx
+draws them on `EV_DRAW` and handles the clicks and keys on them; it returns the control the
+user acted on, and you call your function for it.
+
+| Function | |
+|---|---|
+| `dctl_p d_ctl(uint8_t win, dctl_t *table)` | handle the event `EV` for the controls of window `win` (`WIN_NONE`: any window). Returns the control the user acted on, or 0. An event a control took comes back with `EV.type = 0` |
+| `d_ctl_redraw(win, c)` | (a macro) draw control `c` again after you changed it |
+
+`dctl_t` (16 bytes): `type, flags, x, y, h, w, text, fn, val, top, max, group`
+
+| `type` | `text` | `val` | the others | `d_ctl` returns it when |
+|---|---|---|---|---|
+| `CT_LABEL` | the words (`CF_BOLD`: bold) | | | never |
+| `CT_BUTTON` | its label (`CF_DEFAULT`: RETURN presses it) | | | clicked, or RETURN on the default one |
+| `CT_CHECK` | its label | 0 / 1 | | clicked (`val` has changed) |
+| `CT_RADIO` | its label | 0 / 1 | `group`: choosing one unchooses the others of its group | clicked |
+| `CT_EDIT` | its buffer (`char *`) | the cursor | `max`: the size of the buffer − 1; `top`: the first character shown | RETURN with no default button |
+| `CT_LIST` | the items, `(const char *)items` where `items` is a `const char *const[]` | the selected item, `0xFF` = none | `max`: how many items (up to 255); `top`: the first row shown | an item clicked (`EV.dbl`: a double click), or UP, DOWN, HOME |
+
+- **Position and size:** `x`, `y` in the content of the window; `w`, `h` in pixels. A button
+  or a field looks right 14 high, a check box or a radio button 12, a list 2 + 10 a row. A list
+  with more items than rows gets a scroll bar: a click in its upper or lower half shows the page
+  before or after.
+- **`flags`:** `CF_OFF` draws it grey and it takes no clicks; `CF_FOCUS` is the field or list
+  that takes the keys (set it on one at the start). TAB moves the focus to the next field or list.
+- **Keys in a field:** characters, BS, DEL, LEFT, RIGHT, HOME. Set `DXA_TEXT` in `dxa_info`, so
+  SPACE and the cursor keys come as keys.
+- **Memory:** the table and its texts must be in the application's own memory (8000h–BFFFh),
+  not in the `d_mem` segment.
+- **The first `EV_DRAW` comes while `d_win_open` has not returned yet:** start with
+  `win = WIN_NONE`, so `d_ctl` draws the table then too.
+- **SDCC:** `text` is `const char *`, not `const void *`, because SDCC 4.6 gets a string wrong
+  in a `const void *` field of an initialized table. `d_ctl` returns `dctl_p`, a `typedef` of
+  `dctl_t *`, because SDCC 4.6 cannot call through a cast to a function returning `dctl_t *`;
+  call `fn` as `(*c->fn)(c)`.
+
+```c
+static uint8_t win = WIN_NONE;
+static char name[21] = "MSX";
+static void ok(dctl_t *c);
+
+static dctl_t form[] = {
+    /* type, flags, x, y, h, w, text, fn, val, top, max, group */
+    { CT_LABEL,  CF_BOLD,     8,  7, 10,  40, "Name:", 0,  0, 0, 0, 0 },
+    { CT_EDIT,   CF_FOCUS,   52,  4, 14, 120, name,    0,  3, 0, sizeof(name) - 1, 0 },
+    { CT_CHECK,  0,           8, 24, 12,  70, "Bold",  0,  0, 0, 0, 0 },
+    { CT_BUTTON, CF_DEFAULT, 132, 44, 14,  40, "OK",    ok, 0, 0, 0, 0 },
+    { CT_END }
+};
+
+void dxa_event(void)
+{
+    dctl_t *c = d_ctl(win, form);       /* the controls first */
+    if (c && c->fn)
+        (*c->fn)(c);
+    /* here EV.type is 0 if a control took the event */
+}
+```
+
+`examples/form` is a whole form: a field, check boxes, radio buttons, a list and buttons.
+
 ### The clipboard (API 6)
 
 The clipboard is a plain text file, `CLIP.TXT` next to `DEOS.COM` (`CLIP_FILE`; the folder is
@@ -471,8 +573,8 @@ A `.DXI` is a text file, so you can draw it with any editor, also Note Pad on th
 ## 6. Versions
 
 - **Compatibility:** the API only grows: new functions are added at the end of the jump table,
-  and the old ones never change. An application built with this SDK has API 13 in its header,
-  so it needs DeOSmsx 0.19 or later; an older DeOSmsx refuses it with a message. An application
+  and the old ones never change. An application built with this SDK has API 15 in its header,
+  so it needs DeOSmsx 0.22 or later; an older DeOSmsx refuses it with a message. An application
   built for an older API keeps working on newer versions.
 
 | API | DeOSmsx | Added |
@@ -493,6 +595,8 @@ A `.DXI` is a text file, so you can draw it with any editor, also Note Pad on th
 | 11 | 0.17 | the whole screen: `d_full`, `d_full_end`, `d_vwrite`, `d_palette`, `d_vfill`; `K_ESC` after `d_full` |
 | 12 | 0.18 | files kept open: `d_fopen`, `d_fread`, `d_fclose`. The header of a `.DXA` says the API of the SDK again (from DeOSmsx 0.8 to 0.17 it said 6 by mistake, so an application could start on a DeOSmsx too old for it) |
 | 13 | 0.19 | `d_unzx0`: ZX0 unpacking (`tools/zx0.py`); the Picture Viewer opens compressed pictures `.SZ5`–`.SZ8` |
+| 14 | 0.20 | `d_ctl`: ready-made controls (buttons, check boxes, radio buttons, text fields, lists) |
+| 15 | 0.22 | `d_bits`: pixels of the application in a window; `d_vread`: the VRAM read back on the whole screen |
 
 - **Checking the version:** an application that can do without a newer function may check
   `api_version()` before calling it.

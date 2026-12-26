@@ -81,13 +81,25 @@
  * so (in_place_ok). Speed: about 13-30 KB a second, faster for data with
  * fewer, longer matches (drawings) than for photos; a floppy reads about
  * 10 KB a second, so packing pays when it saves more than it costs.
+ * API 14 (DeOSmsx 0.20) added d_ctl(win, table): ready-made controls
+ * (buttons, check boxes, radio buttons, text fields, lists), see dctl_t.
+ * API 15 (DeOSmsx 0.22) added d_bits(x, y, w, h, data): pixels of the
+ * application in its window, on EV_DRAW: h rows of w pixels of SCREEN 6,
+ * 4 a byte (the first in bits 7-6; colours C_DESK, C_BLACK, C_WHITE,
+ * C_ORANGE), a row (w + 3) / 4 bytes, clipped like d_fill. data must be in
+ * the application's own memory (8000h-BFFFh), not in the d_mem segment.
+ * Fast where the rows cover whole bytes of the screen (the content of a
+ * window starts at a multiple of 4 plus 1: draw from EV.x - 1); about 12 ms
+ * a row of 500 pixels in all. d_vread(buf, len, vaddr): the other
+ * way of d_vwrite, while the application has the whole screen (buf in the
+ * application's own memory too).
  */
 #ifndef DEOS_H
 #define DEOS_H
 
 #include <stdint.h>
 
-#define API_VERSION 13
+#define API_VERSION 15
 
 /* d_time, d_settime (API 2) */
 typedef struct {
@@ -123,6 +135,47 @@ typedef struct {
 #define DFOP_DELETE 9           /* src deleted for ever: asks first */
 #define DFOP_DIR    0x80        /* | the op: src is a folder */
 #define DFOP_NOASK  0x40        /* | DFOP_DELETE: without its question (API 9) */
+
+/* d_ctl (API 14): ready-made controls. The application describes them in a
+   table that ends with CT_END, in its own memory (not the d_mem segment),
+   and passes every event of the window to d_ctl(win, table): it draws them
+   on EV_DRAW and handles the clicks and keys on them. It returns the
+   control the user acted on (or 0): call its fn. An event a control took
+   comes back with EV.type = 0. x, y: in the content of the window.
+   win = WIN_NONE: the events of any window (the first EV_DRAW comes while
+   d_win_open has not yet returned: start with win = WIN_NONE). */
+typedef struct dctl {
+    uint8_t type;               /* CT_xxx */
+    uint8_t flags;              /* CF_xxx */
+    int16_t x;
+    uint8_t y;
+    uint8_t h;                  /* height in pixels (a button: 14, a field: 14, a list: 2 + 10 a row) */
+    int16_t w;
+    const char *text;           /* the label; CT_EDIT: its buffer (char *); CT_LIST: the items, a
+                                   const char *const items[] given as (const char *)items.
+                                   Not const void *: SDCC 4.6 gets a string there wrong in a table */
+    void (*fn)(struct dctl *c); /* yours: what to do (d_ctl does not call it) */
+    uint8_t val;                /* CHECK, RADIO: 0/1; LIST: the selected item (0xFF = none); EDIT: the cursor */
+    uint8_t top;                /* LIST: the first row shown; EDIT: the first character shown */
+    uint8_t max;                /* LIST: number of items; EDIT: size of the buffer - 1 */
+    uint8_t group;              /* RADIO: its group */
+} dctl_t;
+/* what d_ctl returns (SDCC 4.6 cannot call through a cast to a function
+   that returns "dctl_t *", it can with a typedef) */
+typedef dctl_t *dctl_p;
+#define CT_END      0
+#define CT_LABEL    1
+#define CT_BUTTON   2
+#define CT_CHECK    3           /* a check box and its label */
+#define CT_RADIO    4           /* one of a group (group): choosing it unchooses the others */
+#define CT_EDIT     5           /* a text field */
+#define CT_LIST     6           /* a list of items, with a scroll bar when they do not fit */
+#define CF_DEFAULT  1           /* BUTTON: RETURN presses it (a double frame) */
+#define CF_OFF      2           /* drawn grey, takes no clicks */
+#define CF_FOCUS    4           /* EDIT, LIST: takes the keys (TAB moves it) */
+#define CF_BOLD     8           /* LABEL: bold */
+/* the part of a window a control takes, drawn again (after you changed it) */
+#define d_ctl_redraw(win, c) d_win_redraw((win), (c)->x, (c)->y, (c)->w, (c)->h)
 
 #include "deosapi.h"
 
