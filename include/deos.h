@@ -93,13 +93,19 @@
  * a row of 500 pixels in all. d_vread(buf, len, vaddr): the other
  * way of d_vwrite, while the application has the whole screen (buf in the
  * application's own memory too).
+ * API 16 (DeOSmsx 0.24) added no function: DeOSmsx loads all of 8000h-BFFFh
+ * of a .DXA (12 KB, 8000h-AFFFh, before), so the code may go up to where
+ * the variables start (--data-loc, e.g. 0xBE00); an older DeOSmsx refuses
+ * the application. Bytes after that in the file are not loaded: the
+ * application may keep there code for its d_mem segment and read it with
+ * d_read (DeXCEL: its file chooser, linked at 6C00h).
  */
 #ifndef DEOS_H
 #define DEOS_H
 
 #include <stdint.h>
 
-#define API_VERSION 15
+#define API_VERSION 16
 
 /* d_time, d_settime (API 2) */
 typedef struct {

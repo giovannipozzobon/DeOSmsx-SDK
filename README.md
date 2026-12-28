@@ -89,6 +89,8 @@ The rules, in short (all of them in [docs/API.md](docs/API.md)):
 - **Draw only on `EV_DRAW`.** On other events change your data and call `d_win_redraw`.
 - **Memory:** code and constants up to 12 KB (`8000h–AFFFh`), variables up to 4 KB
   (`B000h–BFFFh`); the rest after the code (`dxa_free`) is yours. `make` says how much is left.
+  From DeOSmsx 0.24 (API 16) the variables may start higher and the code go up to there, and
+  part of the code may live in the `d_mem` segment (`docs/API.md`, "Code in the second segment").
 - **Ending:** the application ends when its last window closes, or with `d_exit()`.
 - **Opening files:** to have it open a type of file, add a line to `TYPES.CFG`; it gets the
   file with `d_arg`.

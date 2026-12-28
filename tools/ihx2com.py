@@ -23,8 +23,14 @@ written at _ovl_stamp in the .COM (with the length of the overlay) and as
 the first 2 bytes of FILE (then the overlay): DEOS.COM loads only the
 overlay of its own build.
 
+An application with a part in its d_mem segment (--tail LO:HI, DeXCEL): the
+bytes linked in LO-HI (area _OVL, at 6C00h for DeXCEL) leave the image; the
+image is padded up to --top (where its variables start) and those bytes
+follow. DeOSmsx loads only the image; the application reads its tail from
+the offset top - base into its segment (d_read).
+
 usage: ihx2com.py in.ihx out.com [--base 0x100] [--top 0x4000] [--data 0xC100]
-                  [--map file.map] [--dataend 0x8000] [--ovl ovl.bin]
+                  [--map file.map] [--dataend 0x8000] [--ovl ovl.bin] [--tail LO:HI]
 """
 import argparse
 import re
@@ -88,6 +94,7 @@ def main():
     ap.add_argument("--map")
     ap.add_argument("--dataend", type=lambda s: int(s, 0), default=0x8000)
     ap.add_argument("--ovl")
+    ap.add_argument("--tail")
     a = ap.parse_args()
     data_end = check_data(a.map, a.dataend) if a.map else None
 
@@ -109,6 +116,15 @@ def main():
                 continue
             for i in range(n):
                 mem[upper + addr + i] = raw[4 + i]
+
+    tail = None
+    if a.tail:
+        lo, hi = (int(x, 0) for x in a.tail.split(":"))
+        over = [x for x in mem if x < a.base and not lo <= x < hi]
+        if over:
+            sys.exit("ihx2com: bytes at %04Xh, outside the tail %04Xh-%04Xh" % (min(over), lo, hi - 1))
+        idx = [x for x in mem if lo <= x < hi]
+        tail = bytes(mem.pop(x, 0) for x in range(lo, max(idx) + 1)) if idx else b""
 
     ovl = None
     if a.ovl:
@@ -147,11 +163,17 @@ def main():
               "%d free below %04Xh; start code %d bytes"
               % (a.ovl, len(ovl), OVL_BASE, stamp, resident - 1, OVL_BASE - resident,
                  OVL_BASE, init[1]))
+    image = len(out)
+    if tail is not None:
+        out += bytes(a.top - a.base - len(out)) + tail
     with open(a.com, "wb") as f:
         f.write(out)
     print("%s: %d bytes (%04Xh-%04Xh), %d free below %04Xh%s"
-          % (a.com, len(out), a.base, end - 1, a.top - end, a.top,
+          % (a.com, image, a.base, end - 1, a.top - end, a.top,
              ", variables up to %04Xh" % (data_end - 1) if data_end else ""))
+    if tail is not None:
+        print("%s: and %d bytes for %04Xh-%04Xh (%d free there), from offset %04Xh"
+              % (a.com, len(tail), lo, lo + len(tail) - 1, hi - lo - len(tail), a.top - a.base))
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-# DeOSmsx application API (API 15, DeOSmsx 0.22)
+# DeOSmsx application API (API 16, DeOSmsx 0.24)
 
 This is the reference for writing DeOSmsx applications (`.DXA` files) in C with SDCC.
 The declarations are in [include/deos.h](../include/deos.h) and
@@ -12,6 +12,9 @@ The declarations are in [include/deos.h](../include/deos.h) and
 - **Memory:**
   - code and constants go in `8000h–AFFFh` (12 KB, with the 16-byte header);
   - variables go in `B000h–BFFFh` (4 KB);
+  - API 16 (DeOSmsx 0.24): DeOSmsx loads all of `8000h–BFFFh`, so a larger application may
+    put its variables higher (`--data-loc 0xBE00`, for example) and its code up to there.
+    Bytes of the file after that are not loaded: see [Code in the second segment](#code-in-the-second-segment-api-16);
   - the memory from `dxa_free` (the end of the code) up to `AFFFh` is free for the application
     (`DXA_FREE_END`);
   - API 7: `d_mem()` gives it 16 KB more, a second segment at `4000h–7FFFh` (page 1), see
@@ -572,11 +575,28 @@ A `.DXI` is a text file, so you can draw it with any editor, also Note Pad on th
 - In this SDK, put `NAME.DXI` in the folder of your application (`apps/<name>/`): `make disk`
   copies it next to the `.DXA`. `bin/` has the icons of the applications of DeOSmsx.
 
+### Code in the second segment (API 16)
+
+An application larger than page 2 can keep part of its code in its `d_mem` segment, which is at
+`4000h–7FFFh` whenever the application's code runs (DeXCEL, the spreadsheet of DeOSmsx, keeps
+the file chooser there):
+
+1. compile those C files with `#pragma codeseg OVL` at the top (only the code moves: constants
+   and variables stay in `8000h–BFFFh`, where `d_ctl` and the dialogs read them);
+2. link with `-Wl-b_OVL=0x6C00` (or another address in the segment);
+3. build the `.DXA` with `tools/ihx2com.py ... --top <data> --tail 0x6C00:0x7C00`: the image
+   is padded up to where the variables start, then the bytes of `_OVL` follow;
+4. in `dxa_init`, after `d_mem()`, read them into the segment with `d_read`, from the offset
+   `<data> - 8000h` of your `.DXA` (next to `DEOS.COM`: `d_home`), `l__OVL` bytes.
+
+Calls between the two parts are ordinary calls. Keep the records of `d_dir` in
+`8000h–BFFFh` as always.
+
 ## 6. Versions
 
 - **Compatibility:** the API only grows: new functions are added at the end of the jump table,
-  and the old ones never change. An application built with this SDK has API 15 in its header,
-  so it needs DeOSmsx 0.22 or later; an older DeOSmsx refuses it with a message. An application
+  and the old ones never change. An application built with this SDK has API 16 in its header,
+  so it needs DeOSmsx 0.24 or later; an older DeOSmsx refuses it with a message. An application
   built for an older API keeps working on newer versions.
 
 | API | DeOSmsx | Added |
@@ -599,6 +619,8 @@ A `.DXI` is a text file, so you can draw it with any editor, also Note Pad on th
 | 13 | 0.19 | `d_unzx0`: ZX0 unpacking (`tools/zx0.py`); the Picture Viewer opens compressed pictures `.SZ5`–`.SZ8` |
 | 14 | 0.20 | `d_ctl`: ready-made controls (buttons, check boxes, radio buttons, text fields, lists) |
 | 15 | 0.22 | `d_bits`: pixels of the application in a window; `d_vread`: the VRAM read back on the whole screen |
+| 15 | 0.23 | no new function: a `CT_BUTTON` is filled white |
+| 16 | 0.24 | no new function: a `.DXA` is loaded up to `BFFFh` (16 KB; 12 KB before), so code may go up to its variables; bytes after that in the file may be read into the `d_mem` segment |
 
 - **Checking the version:** an application that can do without a newer function may check
   `api_version()` before calling it.
