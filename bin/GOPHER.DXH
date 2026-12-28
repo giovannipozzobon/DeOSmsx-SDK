@@ -1,0 +1,10 @@
+# Gopher
+
+Browses Gopher servers (port 70). It needs a TCP/IP network driver
+(UNAPI).
+
+- A click on a menu item opens it: another menu or a text.
+- **Back** goes to the page before (8 are kept).
+- **Up** and **Down**, or the cursor keys, scroll the page.
+- A click on the server name asks for another one: `name` or
+  `name:port`.

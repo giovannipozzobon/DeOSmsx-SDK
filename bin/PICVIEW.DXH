@@ -1,0 +1,27 @@
+# Picture Viewer
+
+Shows MSX pictures on the whole screen: `.SC5`, `.GE5`, `.SC6`, `.SC7`,
+`.SC8` (saved by BASIC with `BSAVE ...,S`) and the compressed `.SZ5`-`.SZ8`.
+It opens with a double click on the picture.
+
+## Keys
+
+| Key | What it does |
+|---|---|
+| right, down, SPACE, RETURN | the next picture of the folder |
+| left, up, BS | the one before |
+| S | slide show, every 5 seconds (S again stops it) |
+| R | slide show in random order |
+| 1-9 | slide show, every 1-9 seconds |
+| W | the picture in a window of the desktop |
+| ESC, another key, a click | back to the desktop |
+
+During a slide show hold a key down a moment: the disk may be busy.
+
+## In a window
+
+The picture in the 4 colours of the desktop. The arrows and the scroll
+bars move it, RETURN shows it on the whole screen again, Q or the close
+box end the viewer.
+
+A palette can be in `NAME.PL5` (`.PL6`, `.PL7`) next to the picture.

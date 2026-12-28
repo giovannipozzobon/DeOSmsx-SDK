@@ -1,0 +1,9 @@
+# Clock
+
+The time, the date and a calendar of the month, with today in orange.
+
+- Click the time to set a new time.
+- Click the date to set a new date.
+- **Internet time** sets the clock from a time server on the internet,
+  with the time zone of **DeOS > Settings**. It needs a TCP/IP network
+  driver (UNAPI); without one the button is grey.

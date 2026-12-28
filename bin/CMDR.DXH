@@ -1,0 +1,34 @@
+# Commander
+
+A file manager with two panels. Each panel shows a folder; the active one
+has the orange title and cursor.
+
+## Moving around
+
+- Up and down: the cursor. Left, right or TAB: the other panel.
+- HOME: the first entry; CLS (SHIFT+HOME): the last.
+- RETURN or a double click: open a folder, or open a file as on the
+  desktop (a `.DXA` starts).
+- BS: the folder above. V: another drive.
+
+## Working on files
+
+| Key | What it does |
+|---|---|
+| C | copy into the folder of the other panel |
+| M | move into the folder of the other panel |
+| N | new folder |
+| DEL or D | delete |
+| INS or R | rename |
+| T | move to the Trash |
+
+The buttons at the bottom do the same.
+
+## Marking
+
+- SPACE (or the **Mark** button): mark the entry and go to the next.
+- `+`: mark all. `-`: none.
+- CTRL+click: mark or unmark one entry.
+- SHIFT+click: mark from the cursor to the entry clicked.
+
+With entries marked, Copy, Move, Delete and Trash work on all of them.

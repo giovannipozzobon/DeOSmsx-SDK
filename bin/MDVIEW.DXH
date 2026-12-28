@@ -1,0 +1,16 @@
+# Markdown reader
+
+Reads a Markdown file (`.MD`) in a window. It opens with a double click on
+the file.
+
+## Keys
+
+| Key | What it does |
+|---|---|
+| up, down | a line |
+| left, right, BS, SPACE | a page |
+| HOME | the start |
+| CLS (SHIFT+HOME) or E | the end |
+
+A click on the bar at the right, above or below the thumb, moves a page.
+The title shows how far into the file you are.

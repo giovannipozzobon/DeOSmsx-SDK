@@ -1,0 +1,25 @@
+# Note Pad
+
+A text editor for one file, up to 16 383 characters.
+
+## Files
+
+- **File > Open** (CTRL+O): any drive and folder.
+- **File > Save** (CTRL+S); **File > Save as** (CTRL+E) asks for a name.
+- A `*` before the name in the title: not saved yet. The file is saved
+  when the window closes.
+- Without a file, the text goes in `NOTEPAD.TXT` next to `DEOS.COM`.
+
+## Typing
+
+- BS and DEL delete, RETURN starts a new line.
+- The cursor keys move; HOME goes to the start of the line, CLS
+  (SHIFT+HOME) to its end.
+- Long lines wrap in the window; the file keeps its lines.
+
+## Selection and clipboard
+
+- SHIFT with the cursor keys, or with a click, selects.
+- **Edit > Cut, Copy, Paste, Select all** (CTRL+X, C, V, A).
+- The clipboard is the file `CLIP.TXT` next to `DEOS.COM`: every
+  application shares it.

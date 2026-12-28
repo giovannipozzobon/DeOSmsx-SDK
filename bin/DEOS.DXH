@@ -1,0 +1,40 @@
+# DeOSmsx help
+
+DeOSmsx is a graphical desktop for MSX2: windows, menus, icons and a
+Trash, on MSX-DOS 2 or Nextor.
+
+## The pointer
+
+- A mouse in port 1 or 2, a joystick, or the cursor keys of the keyboard
+  (SPACE is the left button, GRAPH the right one; SHIFT moves faster).
+- A double click opens a disk, a folder, a file or an application.
+
+## Windows
+
+- Drag the title bar to move a window, the corner at the bottom right to
+  change its size.
+- The boxes at the right of the title: minimize, maximize, close.
+- The bar at the bottom has a button for every window: a click brings it
+  to the front, or back from minimized.
+
+## Files
+
+- Drag an icon to another folder to move it, to another disk to copy it,
+  to the Trash to throw it away. **Special > Empty Trash** deletes it all.
+- **File** has Open, New folder, Rename, Move to Trash, Get info and Run.
+- **View** shows a folder as icons or as a list.
+- **Special > RAM disk** makes a disk in the free memory (drive H:).
+
+## Applications
+
+- **DeOS** menu: Calculator, Clock, Note Pad, Settings, System info.
+- Double click a document: `.TXT` opens Note Pad, `.MD` the Markdown
+  reader, `.DXL` and `.CSV` DeXCEL, `.SC5`-`.SC8` the Picture Viewer.
+- **Help** (F1 or CTRL+U) shows the help of the window on top; on the
+  desktop, this page.
+
+## Keys
+
+- CTRL+the letter of a menu item: CTRL+O open, CTRL+W close the window,
+  CTRL+Q back to MSX-DOS.
+- ESC closes a menu or a dialog.

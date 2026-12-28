@@ -1,0 +1,33 @@
+# DeXCEL
+
+A spreadsheet of 26 columns (A-Z) and 999 rows.
+
+## Cells
+
+A cell holds text, a number (two decimals) or a formula. A formula starts
+with `=` and has `+ - * /`, brackets, cells (`B3`) and the functions:
+
+| Function | What it gives |
+|---|---|
+| `SUM(A1:A5)` | the sum |
+| `AVG(A1:A5)` | the average |
+| `MIN(...)`, `MAX(...)` | the smallest, the largest |
+| `COUNT(...)` | how many numbers |
+
+Errors: `#ERR` (a mistake in the formula), `#DIV/0`, `#OVF` (too big),
+`#CIRC` (a cell that needs itself), `#REF` (a row out of 1-999).
+
+## Keys
+
+- The cursor keys move; TAB right; HOME goes to A1, CLS to the last cell
+  used; SHIFT+up/down a page.
+- Typing starts a new content; RETURN edits the cell; DEL or BS clears it.
+- While editing: RETURN, TAB, up or down keep it and move. A click on a
+  cell while you write a formula puts that cell in it.
+- CTRL+G, or a click on the name of the cell, goes to a cell.
+
+## Files
+
+**File > Open, Save, Save as**: `.DXL` keeps the formulas; a name ending in
+`.CSV` saves the values separated by commas. Cut, Copy and Paste use
+`CLIP.TXT`, shared with the other applications.

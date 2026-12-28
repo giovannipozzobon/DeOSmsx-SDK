@@ -96,6 +96,9 @@ The rules, in short (all of them in [docs/API.md](docs/API.md)):
   file with `d_arg`.
 - **Its icon:** draw it in `<NAME>.DXI`, a text file of 16 lines of 32 characters, next to the
   `.DXA` (see [docs/API.md](docs/API.md), 5b; `examples/hello/HELLO.DXI`).
+- **Its help:** write it in Markdown in `<NAME>.DXH`, next to the `.DXA`: *Help* or F1 opens it
+  in the Markdown reader (DeOSmsx 0.26; [docs/API.md](docs/API.md), 5c;
+  `examples/hello/HELLO.DXH`).
 
 ## Pictures for the Picture Viewer
 
@@ -160,8 +163,8 @@ compress badly). Compressed files need DeOSmsx 0.19 and do not load in BASIC.
   at a time (DeOSmsx 0.17.1 or later) and the system is slower, because its modules are read
   from the disk more often; with a memory mapper expansion (Mega-Mapper, PicoVerse...) two
   applications run together and everything stays in memory.
-- **Installing:** copy `bin/DEOS.COM`, `bin/DEOS.SYS`, `bin/*.DXA`, `bin/*.DXI`, `bin/TYPES.CFG`,
-  `bin/LICENSE.txt` (it becomes `LICENSE.TXT` on the MSX disk) and your `.DXA` (and `.DXI`) files into the
+- **Installing:** copy `bin/DEOS.COM`, `bin/DEOS.SYS`, `bin/*.DXA`, `bin/*.DXI`, `bin/*.DXH`, `bin/TYPES.CFG`,
+  `bin/LICENSE.txt` (it becomes `LICENSE.TXT` on the MSX disk) and your `.DXA` (and `.DXI`, `.DXH`) files into the
   same folder of the disk. *DeOS > About* points to `LICENSE.TXT` next to `DEOS.COM`, and the
   licence asks that it goes with the binaries.
   `DEOS.COM` and `DEOS.SYS` go together: since 0.10 DeOSmsx refuses a `DEOS.SYS` of another

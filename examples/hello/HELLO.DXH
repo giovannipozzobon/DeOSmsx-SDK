@@ -1,0 +1,11 @@
+# Hello
+
+The first example of the DeOSmsx SDK: a greeting, a counter of clicks and
+the time.
+
+| Key or click | What it does |
+|---|---|
+| a click in the window | +1 (a double click: +10) |
+| SPACE or RETURN | +1 |
+| C | back to 0 |
+| Q, CTRL+W, the close box | the end |

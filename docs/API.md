@@ -575,6 +575,38 @@ A `.DXI` is a text file, so you can draw it with any editor, also Note Pad on th
 - In this SDK, put `NAME.DXI` in the folder of your application (`apps/<name>/`): `make disk`
   copies it next to the `.DXA`. `bin/` has the icons of the applications of DeOSmsx.
 
+## 5c. The help of an application: NAME.DXH
+
+From DeOSmsx 0.26 the menu bar has **Help**: its item (or **F1**, or CTRL+U) opens
+`NAME.DXH`, next to `NAME.DXA`, in the Markdown reader, for the application whose window is
+on top. Without a window of an application on top it opens `DEOS.DXH`, the help of DeOSmsx.
+When `NAME.DXH` is not there the item is grey, and F1 reaches the application as the key
+`15h` (CTRL+U): ignore it.
+
+- A `.DXH` is a Markdown file (as a `.MD`): headings, lists, **bold**, `code`, tables.
+  Write it in English, short: a window shows about 17 lines.
+- DeOSmsx looks for it when the application starts: a `.DXH` copied later counts from the
+  next start.
+- The disk windows do not show `.DXH` files (Commander does; a double click there opens it in
+  the reader, `TYPES.CFG`).
+- In this SDK, put `NAME.DXH` in the folder of your application (`apps/<name>/`): `make disk`
+  copies it next to the `.DXA`. `bin/` has the help of DeOSmsx and of its applications;
+  `examples/hello/HELLO.DXH` is an example.
+
+```
+# Hello
+
+The first example of the DeOSmsx SDK: a greeting, a counter of clicks and
+the time.
+
+| Key or click | What it does |
+|---|---|
+| a click in the window | +1 (a double click: +10) |
+| SPACE or RETURN | +1 |
+| C | back to 0 |
+| Q, CTRL+W, the close box | the end |
+```
+
 ### Code in the second segment (API 16)
 
 An application larger than page 2 can keep part of its code in its `d_mem` segment, which is at
@@ -621,6 +653,8 @@ Calls between the two parts are ordinary calls. Keep the records of `d_dir` in
 | 15 | 0.22 | `d_bits`: pixels of the application in a window; `d_vread`: the VRAM read back on the whole screen |
 | 15 | 0.23 | no new function: a `CT_BUTTON` is filled white |
 | 16 | 0.24 | no new function: a `.DXA` is loaded up to `BFFFh` (16 KB; 12 KB before), so code may go up to its variables; bytes after that in the file may be read into the `d_mem` segment |
+| 16 | 0.25 | no new function: the last applications started stay in memory (a second start reads nothing from the disk) |
+| 16 | 0.26 | no new function: *Help* (F1) opens `NAME.DXH` in the Markdown reader (5c); F1 is the key `15h` for an application without help |
 
 - **Checking the version:** an application that can do without a newer function may check
   `api_version()` before calling it.

@@ -1,0 +1,18 @@
+# Calculator
+
+Whole numbers up to 9 digits.
+
+## With the pointer
+
+Click the buttons: digits, `+ - * /`, `%`, `=`, `+-` (change the sign),
+`00`, `<` (delete the last digit) and `C` (clear).
+
+## With the keyboard
+
+- The digits and `+ - * / % =`
+- RETURN: the result
+- BS: delete the last digit
+- C: clear
+
+A result that is too big, or a division by 0, shows **Error** until you
+press C.
