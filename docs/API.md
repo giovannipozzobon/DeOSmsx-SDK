@@ -1,4 +1,4 @@
-# DeOSmsx application API (API 17, DeOSmsx 0.27)
+# DeOSmsx application API (API 19, DeOSmsx 0.28)
 
 This is the reference for writing DeOSmsx applications (`.DXA` files) in C with SDCC.
 The declarations are in [include/deos.h](../include/deos.h) and
@@ -203,6 +203,7 @@ Every event names its window in `EV.win`: an application with two windows looks 
 | `uint8_t d_confirm(const char *title, const char *text)` | Cancel / OK: 1 = OK |
 | `uint8_t d_ask(const char *title, const char *text, char *field)` | a name to type (up to 12 characters, `NAME.EXT`), starting with `field`; 1 = OK and `field` holds it (give 16 bytes) |
 | `uint8_t d_askline(const char *title, const char *text, char *field)` | API 17: a line of any text (up to 48 characters), starting with `field`; 1 = OK and `field` holds it (give 49 bytes) |
+| `dtext_p d_tr(const char *text)` | API 19: `text` (English) in the language chosen in *Settings*, or `text` itself; see "Languages" below |
 
 ### Files (paths like `"A:\DIR\NAME.EXT"`)
 
@@ -211,7 +212,7 @@ Every event names its window in `EV.win`: an application with two windows looks 
 | `uint16_t d_load(const char *path, void *buf, uint16_t max)` | the file (at most `max` bytes) into `buf`: the bytes read, `0xFFFF` = error |
 | `uint8_t d_save(const char *path, const void *buf, uint16_t len)` | `len` bytes as the file (made again if it exists): 0 or the error |
 | `uint16_t d_read(const char *path, void *buf, uint16_t max, dfile_t *f)` | API 4: part of a file, from `f->pos`; `f->size` comes back with the size of the file. 0 = at the end, `0xFFFF` = error. For files larger than the memory |
-| `uint16_t d_dir(const char *folder, dentry_t *buf, uint16_t max)` | API 5: the files and folders of `folder` (`"A:\DIR\"`, ending with `\`) into `buf`, at most `max`: how many, `0xFFFF` = error. Not `.`, `..` and hidden files. Unsorted |
+| `uint16_t d_dir(const char *folder, dentry_t *buf, uint16_t max)` | API 5: the files and folders of `folder` (`"A:\DIR\"`, ending with `\`) into `buf`, at most `max`: how many, `0xFFFF` = error. Not `.`, `..` and hidden files (API 18: `max \| DDIR_HIDDEN` lists the hidden ones too). Unsorted |
 | `void d_fop(uint8_t op, const char *src, const char *dst)` | API 5: a file operation, see below |
 | `void d_open(const char *path)` | API 5: open a file as a double click on the desktop would: with the application of its type (`TYPES.CFG`); a `.DXA` starts; an MSX-DOS program asks first. Done after the event |
 | `uint8_t d_fopen(const char *path, dfile_t *f)` | API 12: open a file for reading and keep it open: the number for `d_fread` and `d_fclose` (0 or 1), `0xFF` = it cannot be opened, or two are open already. With `f`: `f->pos` = 0, `f->size` = the size of the file |
@@ -228,7 +229,7 @@ Every event names its window in `EV.win`: an application with two windows looks 
 typedef struct { uint32_t pos; uint32_t size; } dfile_t;
 typedef struct {
     char name[13];              /* "NAME.EXT" */
-    uint8_t attr;               /* DA_DIR = a folder */
+    uint8_t attr;               /* DA_DIR = a folder; API 18: DA_RO read-only, DA_HIDDEN hidden */
     uint32_t size;
     uint16_t date;              /* year-1980 << 9 | month << 5 | day */
 } dentry_t;
@@ -246,6 +247,8 @@ typedef struct {
 | `DFOP_TRASH` | `src` to the Trash |
 | `DFOP_DELETE` | delete `src` for ever (asks first) |
 | `DFOP_DELETE \| DFOP_NOASK` | API 9: delete `src` for ever without asking: for an application that has asked once for many files (`d_confirm`) |
+| `DFOP_DUP` | API 18: a copy of `src` in its own folder (asks the new name; `dst` is not used) |
+| `DFOP_ATTR` | API 18: the attributes of `src`: `dst` is `"0"` plus `DA_RO` and/or `DA_HIDDEN` (e.g. `"\x30"` none, `"\x31"` read-only; build it as `c[0] = '0' + bits, c[1] = 0`) |
 
 Many files: call `d_fop` for one, `d_timer(win, 1)`, and the next on the `EV_TICK`, one per
 event: each call replaces the operation before it if the event has not ended.
@@ -461,6 +464,28 @@ void dxa_event(void)
 
 `examples/form` is a whole form: a field, check boxes, radio buttons, a list and buttons.
 
+### Languages (API 19)
+
+The user picks a language in *Settings > Language*: a file `LANGxx.CFG` next to `DEOS.COM`
+(lines `English text=translation`). DeOSmsx translates by itself the titles, texts and buttons
+of its dialogs (`d_message`, `d_confirm`, `d_ask`, `d_askline`), window titles, `d_toast`
+messages and `d_ctl` labels. For the texts an application draws itself, call `d_tr`:
+
+```c
+d_text(x, y, d_tr("Total:"), C_BLACK);
+```
+
+- `d_tr` returns the translation, or `text` itself when there is none (English, a text not in
+  the file, 128 KB without a free segment, DeOSmsx older than 0.28: check `api_version()`).
+- The result lives in one of 4 buffers of 64 bytes, used in turn: copy it if you need it after
+  the next four calls. Texts longer than 63 characters are not translated.
+- Translate whole words or phrases, without trailing spaces, and compose the rest:
+  `strcpy(b, d_tr("Delete")); strcat(b, " "); strcat(b, name);`.
+- `dtext_p` is `const char *`: SDCC 4.6 does not compile a call to a function returning
+  `const char *` declared directly.
+- Add your texts to a `LANGxx.CFG` (one line each); `LANGIT.CFG` in `bin/` has those of
+  DeOSmsx and its applications.
+
 ### The clipboard (API 6)
 
 The clipboard is a plain text file, `CLIP.TXT` next to `DEOS.COM` (`CLIP_FILE`; the folder is
@@ -629,8 +654,8 @@ Calls between the two parts are ordinary calls. Keep the records of `d_dir` in
 ## 6. Versions
 
 - **Compatibility:** the API only grows: new functions are added at the end of the jump table,
-  and the old ones never change. An application built with this SDK has API 17 in its header,
-  so it needs DeOSmsx 0.27 or later; an older DeOSmsx refuses it with a message. An application
+  and the old ones never change. An application built with this SDK has API 19 in its header,
+  so it needs DeOSmsx 0.28 or later; an older DeOSmsx refuses it with a message. An application
   built for an older API keeps working on newer versions.
 
 | API | DeOSmsx | Added |
@@ -658,6 +683,8 @@ Calls between the two parts are ordinary calls. Keep the records of `d_dir` in
 | 16 | 0.25 | no new function: the last applications started stay in memory (a second start reads nothing from the disk) |
 | 16 | 0.26 | no new function: *Help* (F1) opens `NAME.DXH` in the Markdown reader (5c); F1 is the key `15h` for an application without help |
 | 17 | 0.27 | `d_askline` (a line of text); *Edit* has Undo, Find, Find next, Replace, Date and time for `DXA_DOC` (`K_UNDO`, `K_FIND`, `K_FINDNEXT`, `K_REPLACE`, `K_DATE`); the right button (GRAPH) opens the *Edit* menu on an application's window (the application gets no click) |
+| 18 | 0.28 | no new function: `d_dir` with `DDIR_HIDDEN`, `dentry_t.attr` with `DA_RO` and `DA_HIDDEN`, `d_fop` with `DFOP_DUP` and `DFOP_ATTR` |
+| 19 | 0.28 | `d_tr`: a text in the language chosen in *Settings* (`LANGxx.CFG`); dialog titles and buttons, window titles, `d_toast` and `d_ctl` labels are translated by DeOSmsx itself |
 
 - **Checking the version:** an application that can do without a newer function may check
   `api_version()` before calling it.

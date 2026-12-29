@@ -32,3 +32,15 @@ The buttons at the bottom do the same.
 - SHIFT+click: mark from the cursor to the entry clicked.
 
 With entries marked, Copy, Move, Delete and Trash work on all of them.
+
+## Sorting, finding, attributes
+
+| Key | What it does |
+|---|---|
+| O | the order: name, size, date, type (or a click on it, top right) |
+| * | mark the entries with a name like `*.TXT` (`?`: one character) |
+| F | find files in the subfolders: the results in the other panel |
+| U | duplicate the entry (asks the new name) |
+| A | Properties: read-only and hidden |
+
+Hidden files are grey.

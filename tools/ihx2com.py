@@ -141,6 +141,10 @@ def main():
             sys.exit("ihx2com: _INIT ends at %04Xh, past %04Xh" % (init[0] + init[1], a.top))
         if ov[0] + ov[1] > 0x10000 + a.top:
             sys.exit("ihx2com: _OVL ends at %04Xh, past %04Xh" % ((ov[0] + ov[1]) & 0xFFFF, a.top))
+        # api_tr() of the overlay and tr_boot() of the boot code share 3800h
+        # (a text translated at boot is given back as it is)
+        if symbol(a.map, "_api_tr") != OVL_HIGH or symbol(a.map, "_tr_boot") != OVL_BASE:
+            sys.exit("ihx2com: _api_tr must be at %05Xh and _tr_boot at %04Xh" % (OVL_HIGH, OVL_BASE))
         ovl = bytes(mem.pop(x, 0) for x in range(OVL_HIGH, ov[0] + ov[1]))
         resident = max([x for x in mem if x < OVL_BASE] + [a.base]) + 1
 

@@ -59,5 +59,6 @@
 #define d_bits ((void (*)(int16_t x, int16_t y, int16_t w, int16_t h, const uint8_t *data))0x019F)
 #define d_vread ((void (*)(void *buf, uint16_t len, uint16_t vaddr))0x01A2)
 #define d_askline ((uint8_t (*)(const char *title, const char *text, char *field))0x01A5)
+#define d_tr ((dtext_p (*)(const char *s))0x01A8)
 
 #endif

@@ -103,13 +103,22 @@
  * characters (up to 48, spaces and lower case too) in a dialog, Cancel /
  * OK; field (49 bytes) starts the line and holds it after OK (Note Pad:
  * Find and Replace).
+ * API 18 (DeOSmsx 0.28) added no function: d_fop does DFOP_DUP (a copy in
+ * the same folder, the name asked) and DFOP_ATTR (read-only and hidden,
+ * dst[0] = '0' + DA_RO | DA_HIDDEN); d_dir with DDIR_HIDDEN in max lists
+ * the hidden entries too (Commander).
+ * API 19 (DeOSmsx 0.28) added d_tr(s): s in the language chosen in
+ * Settings (LANGxx.CFG next to DEOS.COM), or s itself; a copy, good until
+ * 4 more texts are translated. Titles, dialogs and d_ctl labels are
+ * translated by DeOSmsx; d_tr is for the texts an application draws with
+ * d_text and for the parts of a text it puts together.
  */
 #ifndef DEOS_H
 #define DEOS_H
 
 #include <stdint.h>
 
-#define API_VERSION 17
+#define API_VERSION 19
 
 /* d_time, d_settime (API 2) */
 typedef struct {
@@ -134,6 +143,9 @@ typedef struct {
     uint16_t date;              /* MSX-DOS: year-1980 << 9 | month << 5 | day */
 } dentry_t;
 #define DA_DIR      0x10
+#define DA_RO       0x01        /* read-only (API 18: DFOP_ATTR) */
+#define DA_HIDDEN   0x02        /* hidden: d_dir lists it only with DDIR_HIDDEN */
+#define DDIR_HIDDEN 0x8000      /* | max of d_dir: the hidden entries too (API 18) */
 
 /* d_fop (API 5): src is a full path (A:\DIR\NAME), dst a folder that ends
    with a backslash (A:\DIR\ ) */
@@ -143,6 +155,8 @@ typedef struct {
 #define DFOP_RENAME 5           /* src: asks the new name */
 #define DFOP_NEWDIR 6           /* a new folder in dst: asks its name */
 #define DFOP_DELETE 9           /* src deleted for ever: asks first */
+#define DFOP_DUP    10          /* a copy of src in its folder: asks the name (API 18) */
+#define DFOP_ATTR   11          /* src's attributes: dst = "0"-"3", '0' + DA_RO | DA_HIDDEN (API 18) */
 #define DFOP_DIR    0x80        /* | the op: src is a folder */
 #define DFOP_NOASK  0x40        /* | DFOP_DELETE: without its question (API 9) */
 
@@ -173,6 +187,8 @@ typedef struct dctl {
 /* what d_ctl returns (SDCC 4.6 cannot call through a cast to a function
    that returns "dctl_t *", it can with a typedef) */
 typedef dctl_t *dctl_p;
+/* what d_tr returns (API 19), for the same reason */
+typedef const char *dtext_p;
 #define CT_END      0
 #define CT_LABEL    1
 #define CT_BUTTON   2

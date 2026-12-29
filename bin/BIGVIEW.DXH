@@ -1,0 +1,15 @@
+# Large Picture Viewer
+
+Shows a picture larger than the screen on the whole screen and moves
+over it. Double-click a **.SB5**, **.SB7** or **.SB8** file: on a PC,
+`img2msx.py --big` of the SDK makes one from a JPG or PNG.
+
+## Keys
+
+- **Up**, **down**: half a screen up or down
+- **Left**, **right**: the strip before, the next one (a screen wide)
+- **HOME**: the top left corner
+- **ESC**, another key or a click: back to the desktop
+
+Moving up or down keeps the half that stays on the screen: only the new
+half is read from the disk.

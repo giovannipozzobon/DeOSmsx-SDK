@@ -24,7 +24,8 @@ src/dxa_crt0.s      the header and start-up of an application
 src/fpick.c         the file chooser's code
 tools/ihx2com.py    SDCC's output -> .DXA (and a check of the memory limits)
 tools/run.sh        DeOSmsx in openMSX
-tools/img2msx.py    a JPG, PNG... picture -> .SC5/.SC6/.SC7/.SC8 for the Picture Viewer
+tools/img2msx.py    a JPG, PNG... picture -> .SC5/.SC6/.SC7/.SC8 for the Picture Viewer,
+                    .SB5/.SB7/.SB8 (larger than the screen), WALL.SC6 (a wallpaper)
 tools/zx0.py        ZX0 compressor (for d_unzx0) and the compressed pictures of img2msx.py
 docs/API.md         the reference: memory, events, every function
 examples/hello/     a window, drawing, clicks, keys, a timer
@@ -160,6 +161,38 @@ nearly all of it is reading the disk. A compressed `.SZ?` file (`--zx0`) loads f
 with flat colours in about half the time (4–5 s), photos a little faster (the dots of dithering
 compress badly). Compressed files need DeOSmsx 0.19 and do not load in BASIC.
 
+### Pictures larger than the screen
+
+From DeOSmsx 0.28 the Large Picture Viewer (`BIGVIEW.DXA`, next to `DEOS.COM`) shows pictures
+larger than the screen on the whole screen: up and down move half a screen, left and right a
+screen across, HOME goes back to the top left corner, ESC or a click to the desktop. `--big`
+keeps the size of the picture (`--size WxH` scales it first):
+
+```sh
+python3 tools/img2msx.py map.png -m 5 --big              # MAP.SB5: SCREEN 5, 16 colours
+python3 tools/img2msx.py map.png -m 7 --big --size 400x300 -o MAP.SB7
+```
+
+In SCREEN 7 each pixel of the picture is two pixels of the screen across (the pixels of
+SCREEN 7 are half as wide). The width is filled up to whole screens (256 pixels in SCREEN 5
+and 8, 512 in SCREEN 7) and the height to at least 212 lines, in black. A 700 × 500 picture
+is 192 KB in SCREEN 5 and 384 KB in SCREEN 7 or 8: mind the 720 KB of a floppy. On the floppy
+half a screen takes a few seconds: the half that stays is moved in the video memory, only the
+new half is read.
+
+### A wallpaper
+
+From DeOSmsx 0.28 *Settings > Wallpaper* shows `WALL.SC6`, next to `DEOS.COM`, as the desktop:
+
+```sh
+python3 tools/img2msx.py beach.jpg -m 6 --fill -o WALL.SC6
+```
+
+The picture is shown in the 4 colours of the desktop theme (SCREEN 6 has 4), so choose a
+theme that suits it, or make your own with *Settings > Colours*. Only the first 200 lines are
+used (the task bar is under them). With a wallpaper DeOSmsx draws straight on the screen
+(windows may be seen half drawn for a moment) instead of off screen.
+
 ## On a real MSX
 
 - **What it needs:** an MSX2 with MSX-DOS 2 or Nextor. With 128 KB of RAM one application runs
@@ -173,13 +206,20 @@ compress badly). Compressed files need DeOSmsx 0.19 and do not load in BASIC.
   `DEOS.COM` and `DEOS.SYS` go together: since 0.10 DeOSmsx refuses a `DEOS.SYS` of another
   version (*"DEOS.SYS is of another version than DEOS.COM"*).
 - **Starting:** type `DEOS` there. *DeOS > Quit to MSX-DOS* goes back.
+- **Italian:** copy `bin/LANGIT.CFG` next to `DEOS.COM` and choose *Settings > Language:
+  Italiano* (DeOSmsx 0.28): menus, dialogs, Settings, the desktop and the applications change at
+  once. Another language: a text file `LANGxx.CFG` (`xx` = the language code) with lines
+  `English text=translation`, `#` for a comment, at most 63 characters a translation and 13 823
+  bytes a file (see `LANGIT.CFG`; no accents, the font is ASCII). It needs a free memory
+  segment: with 128 KB DeOSmsx stays in English.
+- **Games:** `MINES.DXA` (Mines) is in `bin/` too.
 - **Mouse:** a mouse in port 1 or 2, a joystick, or the cursor keys.
 
 ## Versions
 
 `bin/VERSION` is the version of DeOSmsx in `bin/`; `API_VERSION` in `include/deos.h` the API.
 The API only grows, so applications built with an older SDK keep working on a newer DeOSmsx.
-An application built with this SDK needs DeOSmsx 0.18 or later. The history is in
+An application built with this SDK needs DeOSmsx 0.28 or later. The history is in
 [docs/API.md](docs/API.md#6-versions).
 
 ## Licences

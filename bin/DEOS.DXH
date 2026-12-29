@@ -30,9 +30,11 @@ Trash, on MSX-DOS 2 or Nextor.
 
 ## Applications
 
-- **DeOS** menu: Calculator, Clock, Note Pad, Settings, System info.
+- **DeOS** menu: Calculator, Clock, Note Pad, Settings, System info,
+  Task manager (the applications open: Close ends one).
 - Double click a document: `.TXT` opens Note Pad, `.MD` the Markdown
-  reader, `.DXL` and `.CSV` DeXCEL, `.SC5`-`.SC8` the Picture Viewer.
+  reader, `.DXL` and `.CSV` DeXCEL, `.SC5`-`.SC8` the Picture Viewer,
+  `.SB5`, `.SB7`, `.SB8` the Large Picture Viewer.
 - **Help** (F1 or CTRL+U) shows the help of the window on top; on the
   desktop, this page.
 
@@ -45,7 +47,19 @@ Trash, on MSX-DOS 2 or Nextor.
 ## Colours
 
 **DeOS > Settings...**: **Theme** gives the 4 colours of the desktop
-(Grey-blue, Green, Sand, Grey, Night, Paper); **Colours: Edit...** changes
+(Grey-blue, Green, Sand, Grey, Night, Paper); the **Colours** button changes
 them one by one (red, green and blue from 0 to 7) and makes the Custom
 theme. If the screen cannot be read any more, start with `DEOS /P`: the
 first theme comes back.
+
+## More settings
+
+- **Sounds: On, clicks**: a tick at every click.
+- **Screen saver**: the screen goes dark after 2, 5 or 10 minutes
+  without keys or mouse; the first key or movement brings it back.
+- **Wallpaper**: `WALL.SC6` next to `DEOS.COM` (a SCREEN 6 picture saved
+  with BSAVE) as the desktop.
+- The **Clock** button: the date and time of the MSX.
+- **Language**: English or a `LANGxx.CFG` next to `DEOS.COM`
+  (`LANGIT.CFG`: Italiano); menus, dialogs and applications change at
+  once.

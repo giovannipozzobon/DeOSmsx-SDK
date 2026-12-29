@@ -8,6 +8,7 @@ BLOAD "NAME.SC8",S.
     python3 tools/img2msx.py logo.png -m 5 --fill --preview logo-msx.png
     python3 tools/img2msx.py photo.jpg -m 7 --zx0         -> PHOTO.SZ7
     python3 tools/img2msx.py OLD.SC5 --zx0                -> OLD.SZ5
+    python3 tools/img2msx.py map.png -m 5 --big           -> MAP.SB5
 
 Modes (-m):
     5   SCREEN 5, 256 x 212, 16 colours of 512: a palette made for the picture
@@ -38,6 +39,17 @@ stored as it is and the file is never slower than a BSAVE one. Drawings
 and flat colours load two or three times faster. An
 existing BSAVE picture (.SC5-.SC8, .GE5) can be given instead of an image:
 --zx0 compresses it as it is.
+
+With --big (DeOSmsx 0.28 or later) the picture keeps its size, larger than
+the screen, for the Large Picture Viewer (BIGVIEW.DXA), which scrolls it
+(.SB5, .SB7, .SB8; --size WxH scales it first). In SCREEN 7 each pixel of
+the picture is two pixels of the screen across. The width is filled up to
+whole screens (strips of 256 pixels in SCREEN 5 and 8, 512 in SCREEN 7)
+and the height to at least 212 lines, in black. The format: "DXB" and the
+SCREEN, width, height and strips (2 bytes each, little endian), 6 bytes of
+0, the palette (32 bytes as in the VRAM; 0 in SCREEN 8), then the strips
+one after the other, each a line after the other (128 bytes a line in
+SCREEN 5, 256 in SCREEN 7 and 8).
 
 Needs Python 3 and Pillow (pip install pillow). MIT licence, as the SDK.
 """
@@ -148,11 +160,11 @@ def map_to(img, cols, dither):
     return [i if i < n else 0 for i in data]
 
 
-def pack(pixels, width, bits):
+def pack(pixels, width, bits, lines=H):
     """the pixels to bytes, the leftmost pixel in the high bits"""
     per = 8 // bits
     out = bytearray()
-    for y in range(H):
+    for y in range(lines):
         row = pixels[y * width:(y + 1) * width]
         for x in range(0, width, per):
             b = 0
@@ -167,6 +179,57 @@ def preview(path, pixels, cols, width):
     img = Image.new("RGB", (width, H))
     img.putdata([tuple(to8(v) for v in cols[i]) for i in pixels])
     img.resize((512, 2 * H), Image.NEAREST).save(path)
+
+
+def big(a):
+    """--big: the picture at its size, in strips a screen wide (BIGVIEW.DXA)"""
+    mode = a.mode
+    if mode == 6:
+        sys.exit("img2msx: --big is for SCREEN 5, 7 or 8")
+    sw, bits = MODES[mode][0], MODES[mode][1]
+    img = Image.open(a.image).convert("RGB")
+    if a.size:
+        m = re.fullmatch(r"(\d+)[xX](\d+)", a.size)
+        if not m:
+            sys.exit("img2msx: --size WIDTHxHEIGHT, e.g. --size 800x600")
+        img = img.resize((int(m.group(1)), int(m.group(2))), Image.LANCZOS)
+    w, h = img.size
+    if mode == 7:                       # pixels half as wide
+        img = img.resize((w * 2, h), Image.LANCZOS)
+        w *= 2
+    strips = -(-w // sw)
+    lines = max(h, H)
+    if strips * lines * sw * bits // 8 > 4 * 1024 * 1024:
+        sys.exit("img2msx: too large (more than 4 MB): --size makes it smaller")
+    canvas = Image.new("RGB", (strips * sw, lines), (0, 0, 0))
+    canvas.paste(img, (0, 0))
+    bars = strips * sw > w or lines > h
+    cols = sc8_colours() if mode == 8 else palette_for(img, 1 << bits, bars)
+    pixels = map_to(canvas, cols, not a.no_dither)
+    head = bytearray(b"DXB" + bytes([mode]))
+    for v in (strips * sw, lines, strips):
+        head += v.to_bytes(2, "little")
+    head += bytes(6)
+    pal = bytearray()
+    if mode != 8:
+        for r, g_, b in (cols + [(0, 0, 0)] * 16)[:16]:
+            pal += bytes([(r << 4) | b, g_])
+    head += pal + bytes(32 - len(pal))
+    data = bytearray(head)
+    cw = strips * sw
+    for s in range(strips):
+        strip = []
+        for y in range(lines):
+            strip += pixels[y * cw + s * sw:y * cw + (s + 1) * sw]
+        data += pack(strip, sw, bits, lines)
+    out = a.output or msx_name(a.image, mode)[:-3] + "SB" + str(mode)
+    with open(out, "wb") as f:
+        f.write(data)
+    if a.preview:
+        p = Image.new("RGB", (cw, lines))
+        p.putdata([tuple(to8(v) for v in cols[i]) for i in pixels])
+        p.resize((cw if mode != 7 else cw // 2, lines), Image.NEAREST).save(a.preview)
+    print(f"img2msx: {out}: SCREEN {mode}, {strips} strips of {sw} x {lines}, {len(data)} bytes")
 
 
 def msx_name(src, mode):
@@ -189,7 +252,15 @@ def main():
     ap.add_argument("--preview", metavar="PNG", help="also a PNG that shows how it will look")
     ap.add_argument("-z", "--zx0", action="store_true",
                     help="compressed (.SZ5-.SZ8): faster to load, for the Picture Viewer only")
+    ap.add_argument("--big", action="store_true",
+                    help="larger than the screen (.SB5, .SB7, .SB8), for the Large Picture Viewer")
+    ap.add_argument("--size", metavar="WxH", help="with --big: scale the picture to W x H pixels first")
     a = ap.parse_args()
+    if a.big:
+        if a.zx0 or a.how:
+            sys.exit("img2msx: --big keeps the size: no --zx0, --fill or --stretch")
+        big(a)
+        return
 
     raw = open(a.image, "rb").read()
     ext = os.path.splitext(a.image)[1].upper()

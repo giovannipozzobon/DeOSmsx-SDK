@@ -234,7 +234,7 @@ static void frame(int16_t x, int16_t y, int16_t w, int16_t h)
 static int16_t text(int16_t x, int16_t y, const char *t, uint8_t bold)
 {
     d_style(bold);
-    x = d_text(ox + x, oy + y, t, C_BLACK) - ox;
+    x = d_text(ox + x, oy + y, d_tr(t), C_BLACK) - ox;    /* API 19: the language */
     d_style(0);
     return x;
 }
@@ -252,7 +252,7 @@ static int16_t thumb(uint8_t m)
 static void button(uint8_t b)
 {
     static const char * const label[3] = { "Drive", "Cancel", 0 };
-    const char *t = label[b] ? label[b] : (mode == FP_SAVE ? "Save" : "Open");
+    const char *t = d_tr(label[b] ? label[b] : (mode == FP_SAVE ? "Save" : "Open"));
     int16_t x = btn_x[b], w = btn_w[b];
     fill(x, BTN_Y, w, BTN_H, C_WHITE);
     frame(x, BTN_Y, w, BTN_H);

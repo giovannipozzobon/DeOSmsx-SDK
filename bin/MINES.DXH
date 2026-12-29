@@ -1,0 +1,20 @@
+# Mines
+
+24 mines are hidden in a field of 16 x 10 squares: open all the squares
+without a mine.
+
+## Playing
+
+- Click a square to open it. The number says how many of the 8 squares
+  around it hide a mine. A square with no mine around opens its
+  neighbours too.
+- CTRL+click (or SHIFT+click) puts a flag on a square you think is a mine,
+  or takes it away. A square with a flag does not open.
+- The first click is never a mine.
+- A mine: the game is lost and all the mines are shown.
+
+## At the top
+
+- **Mines**: the mines still to find (24 less the flags).
+- **New game**, or the N key: start again.
+- The seconds since the first click.
