@@ -10,18 +10,41 @@ It opens with a double click on the picture.
 |---|---|
 | right, down, SPACE, RETURN | the next picture of the folder |
 | left, up, BS | the one before |
-| S | slide show, every 5 seconds (S again stops it) |
+| S | slide show (S again stops it): the seconds and the order of the options |
 | R | slide show in random order |
+| O | the options |
 | 1-9 | slide show, every 1-9 seconds |
 | W | the picture in a window of the desktop |
 | ESC, another key, a click | back to the desktop |
 
 During a slide show hold a key down a moment: the disk may be busy.
 
+A palette can be in `NAME.PL5` (`.PL6`, `.PL7`) next to the picture.
+
 ## In a window
 
 The picture in the 4 colours of the desktop. The arrows and the scroll
 bars move it, RETURN shows it on the whole screen again, Q or the close
-box end the viewer.
+box end the viewer. A click on the picture shows the next one.
 
-A palette can be in `NAME.PL5` (`.PL6`, `.PL7`) next to the picture.
+Under it the buttons:
+
+| Button | What it does |
+|---|---|
+| < and > | the picture before, the next one |
+| Open... | another picture (or an icon) from any folder |
+| Whole screen | the picture on the whole screen again |
+| Options... | the options |
+
+## Options
+
+- **Seconds a picture:** the slide show, from 1 to 250 (5 at first).
+- **Random order:** S shows the pictures in random order too.
+- **Open on the whole screen:** off, a picture opens in the window.
+
+They are kept in `PICVIEW.CFG` next to `DEOS.COM`.
+
+## Icons
+
+An icon of an application (`NAME.DXI`, chosen with Open...) is shown four
+times as large. Any key ends the viewer.

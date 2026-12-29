@@ -110,7 +110,10 @@ a click goes back to the desktop. From DeOSmsx 0.21: `S` starts a slide show, a 
 seconds; a picture saved without its palette takes the one of `NAME.PL5` (`.PL6`, `.PL7`) next to
 it, 32 bytes as they are or saved with BSAVE. From DeOSmsx 0.22, `W` shows the picture in a window of the
 desktop, in its 4 colours (dithered), with scroll bars; RETURN goes back to the whole screen, `Q`
-closes it. `tools/img2msx.py` makes these files from an ordinary picture (JPG, PNG, GIF, BMP:
+closes it. From DeOSmsx 0.27 the window has buttons (before, next, Open..., Whole screen,
+Options...), a click on the picture shows the next one, and `O` opens the options (the seconds of
+the slide show, 1–250, random order, open in the window), kept in `PICVIEW.CFG`; an icon `.DXI`
+chosen with Open... is shown four times as large. `tools/img2msx.py` makes these files from an ordinary picture (JPG, PNG, GIF, BMP:
 whatever [Pillow](https://python-pillow.org/) reads).
 
 **Once:** install Pillow.

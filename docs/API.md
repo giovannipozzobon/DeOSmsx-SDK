@@ -1,4 +1,4 @@
-# DeOSmsx application API (API 16, DeOSmsx 0.24)
+# DeOSmsx application API (API 17, DeOSmsx 0.27)
 
 This is the reference for writing DeOSmsx applications (`.DXA` files) in C with SDCC.
 The declarations are in [include/deos.h](../include/deos.h) and
@@ -109,6 +109,7 @@ window, and you need not do anything for it. Drawing outside `EV_DRAW` goes stra
 | `K_ESC` | 1Bh, only after `d_full`: ESC gave the desktop back (otherwise DeOSmsx keeps ESC for menus and dialogs) |
 | `K_OPEN`, `K_NEWDIR`, `K_RENAME`, `K_TRASH` | `DXA_FILES` only (CTRL+O, N, R, T) |
 | `K_OPEN`, `K_SAVE`, `K_SAVEAS`, `K_CUT`, `K_COPY`, `K_PASTE`, `K_SELALL` | `DXA_DOC` only (CTRL+O, S, E, X, C, V, A); the SELECT key also gives `K_CUT`; `K_SAVEAS` comes from DeOSmsx 0.9 |
+| `K_UNDO`, `K_FIND`, `K_FINDNEXT`, `K_REPLACE`, `K_DATE` | `DXA_DOC` only, from DeOSmsx 0.27: *Edit > Undo*, *Find...*, *Find next*, *Replace...*, *Date and time* (CTRL+Z, F, G, J, D) |
 
 A CTRL+letter that is not the shortcut of an enabled menu item comes to the application as
 its control code (1–26). SHIFT is not part of the key: read it from the keyboard matrix of the
@@ -201,6 +202,7 @@ Every event names its window in `EV.win`: an application with two windows looks 
 | `void d_message(const char *title, const char *text)` | a message with OK |
 | `uint8_t d_confirm(const char *title, const char *text)` | Cancel / OK: 1 = OK |
 | `uint8_t d_ask(const char *title, const char *text, char *field)` | a name to type (up to 12 characters, `NAME.EXT`), starting with `field`; 1 = OK and `field` holds it (give 16 bytes) |
+| `uint8_t d_askline(const char *title, const char *text, char *field)` | API 17: a line of any text (up to 48 characters), starting with `field`; 1 = OK and `field` holds it (give 49 bytes) |
 
 ### Files (paths like `"A:\DIR\NAME.EXT"`)
 
@@ -627,8 +629,8 @@ Calls between the two parts are ordinary calls. Keep the records of `d_dir` in
 ## 6. Versions
 
 - **Compatibility:** the API only grows: new functions are added at the end of the jump table,
-  and the old ones never change. An application built with this SDK has API 16 in its header,
-  so it needs DeOSmsx 0.24 or later; an older DeOSmsx refuses it with a message. An application
+  and the old ones never change. An application built with this SDK has API 17 in its header,
+  so it needs DeOSmsx 0.27 or later; an older DeOSmsx refuses it with a message. An application
   built for an older API keeps working on newer versions.
 
 | API | DeOSmsx | Added |
@@ -655,6 +657,7 @@ Calls between the two parts are ordinary calls. Keep the records of `d_dir` in
 | 16 | 0.24 | no new function: a `.DXA` is loaded up to `BFFFh` (16 KB; 12 KB before), so code may go up to its variables; bytes after that in the file may be read into the `d_mem` segment |
 | 16 | 0.25 | no new function: the last applications started stay in memory (a second start reads nothing from the disk) |
 | 16 | 0.26 | no new function: *Help* (F1) opens `NAME.DXH` in the Markdown reader (5c); F1 is the key `15h` for an application without help |
+| 17 | 0.27 | `d_askline` (a line of text); *Edit* has Undo, Find, Find next, Replace, Date and time for `DXA_DOC` (`K_UNDO`, `K_FIND`, `K_FINDNEXT`, `K_REPLACE`, `K_DATE`); the right button (GRAPH) opens the *Edit* menu on an application's window (the application gets no click) |
 
 - **Checking the version:** an application that can do without a newer function may check
   `api_version()` before calling it.

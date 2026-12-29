@@ -8,6 +8,9 @@ Trash, on MSX-DOS 2 or Nextor.
 - A mouse in port 1 or 2, a joystick, or the cursor keys of the keyboard
   (SPACE is the left button, GRAPH the right one; SHIFT moves faster).
 - A double click opens a disk, a folder, a file or an application.
+- The right button (GRAPH) opens a menu where the pointer is: on an icon
+  the File menu (the icon is selected first), on an application's window
+  the Edit menu (Cut, Copy, Paste), on the empty desktop the DeOS menu.
 
 ## Windows
 
@@ -38,3 +41,11 @@ Trash, on MSX-DOS 2 or Nextor.
 - CTRL+the letter of a menu item: CTRL+O open, CTRL+W close the window,
   CTRL+Q back to MSX-DOS.
 - ESC closes a menu or a dialog.
+
+## Colours
+
+**DeOS > Settings...**: **Theme** gives the 4 colours of the desktop
+(Grey-blue, Green, Sand, Grey, Night, Paper); **Colours: Edit...** changes
+them one by one (red, green and blue from 0 to 7) and makes the Custom
+theme. If the screen cannot be read any more, start with `DEOS /P`: the
+first theme comes back.

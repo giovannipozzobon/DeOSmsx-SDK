@@ -23,3 +23,25 @@ A text editor for one file, up to 16 383 characters.
 - **Edit > Cut, Copy, Paste, Select all** (CTRL+X, C, V, A).
 - The clipboard is the file `CLIP.TXT` next to `DEOS.COM`: every
   application shares it.
+
+## Undo
+
+- **Edit > Undo** (CTRL+Z) takes back the last change: the characters
+  typed in one go, a deletion, a paste, a replace.
+- Undo again puts the change back.
+- Replace all cannot be undone.
+
+## Find and replace
+
+- **Edit > Find...** (CTRL+F): the text to look for (upper and lower case
+  are the same). The dialog shows the words and the characters of the
+  text. The text found is selected.
+- **Edit > Find next** (CTRL+G): the next one; after the end, from the
+  start.
+- **Edit > Replace...** (CTRL+J): the text to look for and the one to put
+  in its place; then OK replaces all of them, Cancel only the next one.
+
+## Date and time
+
+- **Edit > Date and time** (CTRL+D) types them at the cursor, as
+  DD/MM/YYYY HH:MM.

@@ -99,13 +99,17 @@
  * the application. Bytes after that in the file are not loaded: the
  * application may keep there code for its d_mem segment and read it with
  * d_read (DeXCEL: its file chooser, linked at 6C00h).
+ * API 17 (DeOSmsx 0.27) added d_askline(title, text, field): a line of any
+ * characters (up to 48, spaces and lower case too) in a dialog, Cancel /
+ * OK; field (49 bytes) starts the line and holds it after OK (Note Pad:
+ * Find and Replace).
  */
 #ifndef DEOS_H
 #define DEOS_H
 
 #include <stdint.h>
 
-#define API_VERSION 16
+#define API_VERSION 17
 
 /* d_time, d_settime (API 2) */
 typedef struct {
@@ -250,6 +254,11 @@ typedef struct {
 #define K_COPY      0x03        /* Edit > Copy (CTRL+C) */
 #define K_PASTE     0x16        /* Edit > Paste (CTRL+V) */
 #define K_SELALL    0x01        /* Edit > Select all (CTRL+A) */
+#define K_UNDO      0x1A        /* Edit > Undo (CTRL+Z), API 17 */
+#define K_FIND      0x06        /* Edit > Find... (CTRL+F), API 17 */
+#define K_FINDNEXT  0x07        /* Edit > Find next (CTRL+G), API 17 */
+#define K_REPLACE   0x0A        /* Edit > Replace... (CTRL+J), API 17 */
+#define K_DATE      0x04        /* Edit > Date and time (CTRL+D), API 17 */
 /* the clipboard: the file CLIP.TXT next to DEOS.COM (d_home), plain text
    with CR LF (Note Pad, API 6) */
 #define CLIP_FILE   "CLIP.TXT"

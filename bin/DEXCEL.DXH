@@ -13,6 +13,12 @@ with `=` and has `+ - * /`, brackets, cells (`B3`) and the functions:
 | `AVG(A1:A5)` | the average |
 | `MIN(...)`, `MAX(...)` | the smallest, the largest |
 | `COUNT(...)` | how many numbers |
+| `ABS(x)` | without the sign |
+| `INT(x)` | rounded down to a whole number |
+| `ROUND(x, d)` | rounded to `d` decimals (2 to -6) |
+| `IF(test, yes, no)` | `yes` if the test is not 0, else `no` |
+
+Comparisons `< > = <= >= <>` give 1 (true) or 0: `=IF(B2>=10, B2*2, 0)`.
 
 Errors: `#ERR` (a mistake in the formula), `#DIV/0`, `#OVF` (too big),
 `#CIRC` (a cell that needs itself), `#REF` (a row out of 1-999).
@@ -25,6 +31,12 @@ Errors: `#ERR` (a mistake in the formula), `#DIV/0`, `#OVF` (too big),
 - While editing: RETURN, TAB, up or down keep it and move. A click on a
   cell while you write a formula puts that cell in it.
 - CTRL+G, or a click on the name of the cell, goes to a cell.
+- **CTRL+B** puts in the cell the sum of the numbers right above it.
+- **CTRL+P** shows a bar chart of the numbers of the column at the cursor
+  (the numbers right above it, if the cell is empty). A key or a click
+  closes it.
+- A click on the **letter of a column** asks its width (32 to 200 pixels);
+  the `.DXL` keeps it.
 
 ## Files
 
