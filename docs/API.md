@@ -301,8 +301,9 @@ void dxa_init(void)
 
 - **Pointers into it** may go to the drawing and text functions, the dialogs, `d_win_open`,
   `d_win_title`, `d_load`, `d_read` and `d_save`.
-- **Not** to `d_dir` and the network functions (`d_dns`, `d_net_info`, `d_tcp_send`,
-  `d_tcp_recv`): parts of DeOSmsx run in page 1 there. Give those buffers in `8000h–BFFFh`.
+- **Not** to `d_dir`, `d_askline` and the network functions (`d_dns`, `d_net_info`,
+  `d_tcp_send`, `d_tcp_recv`): parts of DeOSmsx run in page 1 there. Give those buffers in
+  `8000h–BFFFh`, or copy them to a local variable (the stack is in page 3) and back.
   The file chooser uses `d_dir`: its buffer too.
 - Note Pad keeps its text there (up to 16 383 characters) and gives the file chooser all
   the memory after its code.

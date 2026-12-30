@@ -30,11 +30,19 @@ Errors: `#ERR` (a mistake in the formula), `#DIV/0`, `#OVF` (too big),
 - Typing starts a new content; RETURN edits the cell; DEL or BS clears it.
 - While editing: RETURN, TAB, up or down keep it and move. A click on a
   cell while you write a formula puts that cell in it.
-- CTRL+G, or a click on the name of the cell, goes to a cell.
+- A click on the name of the cell (left of the edit line) goes to a cell.
+- **Edit > Undo** (CTRL+Z) puts back the last cell changed; while you
+  edit a cell it drops what you typed.
+- **Edit > Find** (CTRL+F) looks for a text in the cells (formulas as
+  typed, capitals or not), row by row from the cursor; **Find next**
+  (CTRL+G) looks again; after the last one it starts from A1.
+- **Edit > Replace** (CTRL+J) changes the text in every cell.
+- **Edit > Date and time** (CTRL+D) writes the date and the time
+  (`30/12/2026 14:05`) in the cell, as text.
 - **CTRL+B** puts in the cell the sum of the numbers right above it.
 - **CTRL+P** shows a bar chart of the numbers of the column at the cursor
-  (the numbers right above it, if the cell is empty). A key or a click
-  closes it.
+  (the numbers right above it, if the cell is empty). RETURN, SPACE or a
+  click closes it.
 - A click on the **letter of a column** asks its width (32 to 200 pixels);
   the `.DXL` keeps it.
 
