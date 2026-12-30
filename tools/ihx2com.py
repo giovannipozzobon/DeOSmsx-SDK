@@ -29,8 +29,24 @@ image is padded up to --top (where its variables start) and those bytes
 follow. DeOSmsx loads only the image; the application reads its tail from
 the offset top - base into its segment (d_read).
 
+An application's information (--info, API 21): a block of 256 bytes before
+the image, which DeOSmsx reads but does not load (docs/02-design.md, 8.1):
+  0    "DXA2"
+  4    1 (the layout of this block)
+  5    flags: bit 0, there is an icon
+  6    how many document types (0-16)
+  7    the API version the image needs (its byte 4)
+  32   the icon (--icon NAME.DXI, the text of a .DXI): 16 rows of 8 bytes,
+       4 pixels a byte, the leftmost in bits 7-6; 0 transparent, 1 black,
+       2 white, 3 orange
+  160  the types (--types "DXL:SHEET CSV:SHEET"): 4 bytes each, the
+       extension (3 letters, 0 after a shorter one) and the icon of such a
+       document: 0 FILE, 1 TEXT, 2 PROGRAM, 3 APP, 4 PICTURE, 5 SHEET
+The rest is 0. An application that reads its own file (the tail) adds 256.
+
 usage: ihx2com.py in.ihx out.com [--base 0x100] [--top 0x4000] [--data 0xC100]
                   [--map file.map] [--dataend 0x8000] [--ovl ovl.bin] [--tail LO:HI]
+                  [--info] [--icon NAME.DXI] [--types "EXT:KIND ..."]
 """
 import argparse
 import re
@@ -84,6 +100,53 @@ def symbol(mapfile, name):
     sys.exit("ihx2com: no %s in %s" % (name, mapfile))
 
 
+KINDS = ["FILE", "TEXT", "PROGRAM", "APP", "PICTURE", "SHEET"]
+
+
+def dxi_icon(path):
+    """the 128 bytes of the icon in a .DXI (the rules of src/modules/files/dxi.c)"""
+    rows = []
+    for ln in open(path, encoding="latin-1").read().replace("\r", "").split("\n"):
+        if not ln or (ln[0] == "#" and (len(ln) == 1 or ln[1] == " ")) or ln[0] == "=":
+            continue
+        rows.append(ln[:32].ljust(32, "."))
+        if len(rows) == 16:
+            break
+    if len(rows) < 16:
+        sys.exit("ihx2com: %s has %d rows of pixels, 16 are needed" % (path, len(rows)))
+    out = bytearray()
+    for ln in rows:
+        for i in range(0, 32, 4):
+            b = 0
+            for c in ln[i:i + 4]:
+                b = b << 2 | {"#": 1, "o": 2, "*": 3}.get(c, 0)
+            out.append(b)
+    return bytes(out)
+
+
+def info_block(image, icon, types):
+    blk = bytearray(256)
+    blk[0:4] = b"DXA2"
+    blk[4] = 1
+    blk[7] = image[4] if len(image) > 4 else 0
+    if icon:
+        blk[5] |= 1
+        blk[32:160] = dxi_icon(icon)
+    ts = types.split() if types else []
+    if len(ts) > 16:
+        sys.exit("ihx2com: at most 16 document types")
+    for i, t in enumerate(ts):
+        ext, _, kind = t.upper().partition(":")
+        if not 1 <= len(ext) <= 3 or not ext.isalnum():
+            sys.exit("ihx2com: %r is not an extension" % ext)
+        if (kind or "FILE") not in KINDS:
+            sys.exit("ihx2com: %r: the icon is one of %s" % (t, " ".join(KINDS)))
+        blk[160 + 4 * i:163 + 4 * i] = ext.encode().ljust(3, b"\0")
+        blk[163 + 4 * i] = KINDS.index(kind or "FILE")
+    blk[6] = len(ts)
+    return bytes(blk)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("ihx")
@@ -95,6 +158,9 @@ def main():
     ap.add_argument("--dataend", type=lambda s: int(s, 0), default=0x8000)
     ap.add_argument("--ovl")
     ap.add_argument("--tail")
+    ap.add_argument("--info", action="store_true")
+    ap.add_argument("--icon")
+    ap.add_argument("--types")
     a = ap.parse_args()
     data_end = check_data(a.map, a.dataend) if a.map else None
 
@@ -170,14 +236,19 @@ def main():
     image = len(out)
     if tail is not None:
         out += bytes(a.top - a.base - len(out)) + tail
+    pre = info_block(out, a.icon, a.types) if (a.info or a.icon or a.types) else b""
     with open(a.com, "wb") as f:
-        f.write(out)
+        f.write(pre + out)
     print("%s: %d bytes (%04Xh-%04Xh), %d free below %04Xh%s"
           % (a.com, image, a.base, end - 1, a.top - end, a.top,
              ", variables up to %04Xh" % (data_end - 1) if data_end else ""))
     if tail is not None:
         print("%s: and %d bytes for %04Xh-%04Xh (%d free there), from offset %04Xh"
-              % (a.com, len(tail), lo, lo + len(tail) - 1, hi - lo - len(tail), a.top - a.base))
+              % (a.com, len(tail), lo, lo + len(tail) - 1, hi - lo - len(tail),
+                 len(pre) + a.top - a.base))
+    if pre:
+        print("%s: information block: %s, %d document types"
+              % (a.com, "an icon" if pre[5] & 1 else "no icon", pre[6]))
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-# DeOSmsx application API (API 20, DeOSmsx 0.28.1)
+# DeOSmsx application API (API 21, DeOSmsx 0.29.0)
 
 This is the reference for writing DeOSmsx applications (`.DXA` files) in C with SDCC.
 The declarations are in [include/deos.h](../include/deos.h) and
@@ -543,29 +543,74 @@ does both (Note Pad adds `.TXT` and asks before it replaces a file). The buffer 
 while the chooser is open: it may be memory the application uses for something else, such as
 the room after a text.
 
-## 5. File types: TYPES.CFG
+## 5. File types: the application says them
 
-`TYPES.CFG` (next to `DEOS.COM`, plain text) says which icon a file shows and what opens it:
+From DeOSmsx 0.29 (API 21) an application says itself which files it opens: they are written
+in the **information block** of its `.DXA` (5a). At start DeOSmsx reads the block of every
+`.DXA` next to `DEOS.COM`, so to install an application it is enough to copy its `.DXA`: a
+double click on one of its files opens it, and the file gets the icon of its kind.
+
+In this SDK, write them in a file `TYPES` in the folder of your application, one line:
+
+```
+# extension:kind ...
+LOG:TEXT CFG:TEXT
+```
+
+The kind gives the icon: `FILE, TEXT, PROGRAM, APP, PICTURE, SHEET`. Up to 16 types; an
+extension has up to 3 letters. `make` passes them to `tools/ihx2com.py --types "LOG:TEXT CFG:TEXT"`.
+The application gets the file with `d_arg`.
+
+`TYPES.CFG` (next to `DEOS.COM`, plain text) still exists and wins over the applications: a
+line there changes the icon or the application of a type, or adds one for an application
+without a block (built for DeOSmsx older than 0.29):
 
 ```
 # extension  icon      application
 TXT          text      NOTEPAD.DXA
-MD           text      MDVIEW.DXA
 DXA          app       *
 COM          program   DOS
 ```
 
-The icon is one of `file, text, program, app, picture`. The application is a `.DXA` next to
-`DEOS.COM`, `*` (it is an application itself) or `DOS` (an MSX-DOS program, run after
-DeOSmsx quits, and back after it). An application named here gets the file with `d_arg`. To
-have your application open a type of file, add a line and copy the `.DXA` next to `DEOS.COM`.
+The icon is one of `file, text, program, app, picture, sheet`. The application is a `.DXA`
+next to `DEOS.COM`, `*` (it is an application itself) or `DOS` (an MSX-DOS program, run after
+DeOSmsx quits, and back after it). DeOSmsx keeps up to 28 types in all. When two applications
+say the same extension, the first `.DXA` in the folder gets it.
 
-## 5b. The icon of an application: NAME.DXI
+## 5a. The information block of a .DXA (API 21)
 
-An application `NAME.DXA` shows its own icon in the disk windows when `NAME.DXI` is in the same
-folder (DeOSmsx 0.14 or later; older versions show the icon of `.DXA` and the `.DXI` as a
-file). Without it, or when it is not a good icon, it has the icon of its type (`app` in
-`TYPES.CFG`). The disk windows do not show `.DXI` files (Commander does).
+A `.DXA` built with this SDK starts with 256 bytes that DeOSmsx reads but does not load:
+
+| Bytes | |
+|---|---|
+| 0–3 | `DXA2` |
+| 4 | 1, the layout of the block |
+| 5 | bit 0: there is an icon |
+| 6 | how many types (0–16) |
+| 7 | the API of the image |
+| 32–159 | the icon: 16 rows of 8 bytes, 2 bits a pixel (the leftmost in bits 7–6): 0 transparent, 1 black, 2 white, 3 orange |
+| 160–223 | the types, 4 bytes each: the extension (3 letters, 0 after a shorter one) and the kind (0 `FILE`, 1 `TEXT`, 2 `PROGRAM`, 3 `APP`, 4 `PICTURE`, 5 `SHEET`) |
+
+The image the application runs follows, at offset `DXA_HEAD` (256). `tools/ihx2com.py --info`
+writes the block (`--icon NAME.DXI` and `--types` fill it); `make` always passes `--info`.
+
+- DeOSmsx older than 0.29 cannot read such a `.DXA`: as the header asks for API 21 it would
+  refuse it anyway.
+- A `.DXA` without the block (built by an older SDK) still starts: it has the icon `app` and
+  only the types of `TYPES.CFG`.
+- An application that reads its own file (the tail, "Code in the second segment") adds
+  `DXA_HEAD` to the offset.
+
+## 5b. The icon of an application
+
+In this SDK, draw the icon in `NAME.DXI` in the folder of your application (`apps/<name>/`):
+`make` puts it into the information block of `NAME.DXA`, so the icon goes with the file.
+Without it the application has the icon `app`.
+
+A `.DXI` next to a `.DXA` on the MSX disk still wins over the icon in the block (DeOSmsx 0.14
+or later): that is how to change the icon of an application without building it again. A
+`.DXI` that is not a good icon gives the icon `app`. The disk windows do not show `.DXI`
+files (Commander does).
 
 A `.DXI` is a text file, so you can draw it with any editor, also Note Pad on the MSX:
 16 lines of pixels of 32 characters each (an icon is 32 x 16 pixels, 4 colours):
@@ -602,10 +647,8 @@ A `.DXI` is a text file, so you can draw it with any editor, also Note Pad on th
 - A file with fewer than 16 lines of pixels is not an icon. Lines after the 16th are ignored.
 - End of line: CR LF or LF.
 - DeOSmsx reads an icon once and keeps it in video memory, with the size, date and time of
-  the file: change the `.DXI` and the window shows the new icon the next time it reads the
-  folder. It keeps up to 32 icons of applications at a time.
-- In this SDK, put `NAME.DXI` in the folder of your application (`apps/<name>/`): `make disk`
-  copies it next to the `.DXA`. `bin/` has the icons of the applications of DeOSmsx.
+  the file: change the `.DXA` or the `.DXI` and the window shows the new icon the next time
+  it reads the folder. It keeps up to 32 icons of applications at a time.
 
 ## 5c. The help of an application: NAME.DXH
 
@@ -620,7 +663,7 @@ When `NAME.DXH` is not there the item is grey, and F1 reaches the application as
 - DeOSmsx looks for it when the application starts: a `.DXH` copied later counts from the
   next start.
 - The disk windows do not show `.DXH` files (Commander does; a double click there opens it in
-  the reader, `TYPES.CFG`).
+  the reader).
 - In this SDK, put `NAME.DXH` in the folder of your application (`apps/<name>/`): `make disk`
   copies it next to the `.DXA`. `bin/` has the help of DeOSmsx and of its applications;
   `examples/hello/HELLO.DXH` is an example.
@@ -651,7 +694,8 @@ the file chooser there):
 3. build the `.DXA` with `tools/ihx2com.py ... --top <data> --tail 0x6C00:0x7C00`: the image
    is padded up to where the variables start, then the bytes of `_OVL` follow;
 4. in `dxa_init`, after `d_mem()`, read them into the segment with `d_read`, from the offset
-   `<data> - 8000h` of your `.DXA` (next to `DEOS.COM`: `d_home`), `l__OVL` bytes.
+   `<data> - 8000h + DXA_HEAD` of your `.DXA` (next to `DEOS.COM`: `d_home`), `l__OVL` bytes
+   (`DXA_HEAD`, the information block, from API 21: 0 before).
 
 Calls between the two parts are ordinary calls. Keep the records of `d_dir` in
 `8000h–BFFFh` as always.
@@ -659,8 +703,8 @@ Calls between the two parts are ordinary calls. Keep the records of `d_dir` in
 ## 6. Versions
 
 - **Compatibility:** the API only grows: new functions are added at the end of the jump table,
-  and the old ones never change. An application built with this SDK has API 20 in its header,
-  so it needs DeOSmsx 0.28.1 or later; an older DeOSmsx refuses it with a message. An application
+  and the old ones never change. An application built with this SDK has API 21 in its header,
+  so it needs DeOSmsx 0.29.0 or later; an older DeOSmsx refuses it with a message. An application
   built for an older API keeps working on newer versions.
 
 | API | DeOSmsx | Added |
@@ -691,6 +735,7 @@ Calls between the two parts are ordinary calls. Keep the records of `d_dir` in
 | 18 | 0.28 | no new function: `d_dir` with `DDIR_HIDDEN`, `dentry_t.attr` with `DA_RO` and `DA_HIDDEN`, `d_fop` with `DFOP_DUP` and `DFOP_ATTR` |
 | 19 | 0.28 | `d_tr`: a text in the language chosen in *Settings* (`LANGxx.CFG`); dialog titles and buttons, window titles, `d_toast` and `d_ctl` labels are translated by DeOSmsx itself |
 | 20 | 0.28.1 | no new function: `d_dir` with `DDIR_TYPES` (only some extensions); in the SDK, `fp_types` of the file chooser. DeOSmsx shows the hourglass by itself while an application reads or writes a file (`d_load`, `d_read`, `d_fopen`, `d_save`, `d_dir`) |
+| 21 | 0.29 | no new function: the information block of a `.DXA` (5a) with its icon and the types of files it opens; `TYPES.CFG` only for what it changes; `DXA_HEAD` |
 
 - **Checking the version:** an application that can do without a newer function may check
   `api_version()` before calling it.

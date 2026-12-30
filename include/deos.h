@@ -116,13 +116,22 @@
  * lists the folders and only the files whose extension is in buf->name
  * on entry ("DXL CSV": up to 3 of 3 letters), so that a small buffer holds
  * what matters (the file chooser: fp_types).
+ * API 21 (DeOSmsx 0.29) added no function: a .DXA starts with an
+ * information block of DXA_HEAD (256) bytes, made by tools/ihx2com.py
+ * --info, that DeOSmsx reads but does not load: the icon of the
+ * application (--icon NAME.DXI) and the document types it opens (--types
+ * "DXL:SHEET CSV:SHEET", up to 16). DeOSmsx reads the types of the .DXA
+ * next to DEOS.COM at start-up: copying the .DXA installs the application,
+ * without a .DXI or a line in TYPES.CFG (which still wins). An application
+ * that reads its own file (a tail, d_read) adds DXA_HEAD to the offset.
  */
 #ifndef DEOS_H
 #define DEOS_H
 
 #include <stdint.h>
 
-#define API_VERSION 20
+#define API_VERSION 21
+#define DXA_HEAD    256         /* API 21: the information block before the image */
 
 /* d_time, d_settime (API 2) */
 typedef struct {

@@ -93,10 +93,11 @@ The rules, in short (all of them in [docs/API.md](docs/API.md)):
   From DeOSmsx 0.24 (API 16) the variables may start higher and the code go up to there, and
   part of the code may live in the `d_mem` segment (`docs/API.md`, "Code in the second segment").
 - **Ending:** the application ends when its last window closes, or with `d_exit()`.
-- **Opening files:** to have it open a type of file, add a line to `TYPES.CFG`; it gets the
+- **Opening files:** to have it open a type of file, write it in `apps/<name>/TYPES`
+  (`LOG:TEXT`, see [docs/API.md](docs/API.md), 5): `make` puts it into the `.DXA`; it gets the
   file with `d_arg`.
-- **Its icon:** draw it in `<NAME>.DXI`, a text file of 16 lines of 32 characters, next to the
-  `.DXA` (see [docs/API.md](docs/API.md), 5b; `examples/hello/HELLO.DXI`).
+- **Its icon:** draw it in `apps/<name>/<NAME>.DXI`, a text file of 16 lines of 32 characters:
+  `make` puts it into the `.DXA` (see [docs/API.md](docs/API.md), 5b; `examples/hello/HELLO.DXI`).
 - **Its help:** write it in Markdown in `<NAME>.DXH`, next to the `.DXA`: *Help* or F1 opens it
   in the Markdown reader (DeOSmsx 0.26; [docs/API.md](docs/API.md), 5c;
   `examples/hello/HELLO.DXH`).
@@ -147,8 +148,8 @@ python3 tools/img2msx.py PHOTO.SC8 --zx0                 # an existing BSAVE fil
 | `--zx0` | a compressed picture `NAME.SZ5`–`NAME.SZ8` (DeOSmsx 0.19 or later): a block is compressed only when it then loads faster |
 | `--preview file.png` | a 512 × 424 PNG that shows how it will look on the MSX |
 
-Copy the file to the MSX disk, any folder: DeOSmsx knows the extensions from `TYPES.CFG`, and
-`PICVIEW.DXA` must be next to `DEOS.COM`. The name must be MSX-DOS 8.3 (up to 8 letters or
+Copy the file to the MSX disk, any folder: `PICVIEW.DXA`, next to `DEOS.COM`,
+says the extensions to DeOSmsx. The name must be MSX-DOS 8.3 (up to 8 letters or
 digits, a dot, the extension): `img2msx.py` says so when it is not. Into a disk image for
 openMSX or WebMSX: `mcopy -i disk.dsk PHOTO.SC8 ::/` (mtools); for the emulator of this SDK,
 copy it into `build/disk/` after `make disk`.
@@ -201,8 +202,8 @@ used (the task bar is under them). With a wallpaper DeOSmsx draws straight on th
   at a time (DeOSmsx 0.17.1 or later) and the system is slower, because its modules are read
   from the disk more often; with a memory mapper expansion (Mega-Mapper, PicoVerse...) two
   applications run together and everything stays in memory.
-- **Installing:** copy `bin/DEOS.COM`, `bin/DEOS.SYS`, `bin/*.DXA`, `bin/*.DXI`, `bin/*.DXH`, `bin/TYPES.CFG`,
-  `bin/LICENSE.txt` (it becomes `LICENSE.TXT` on the MSX disk) and your `.DXA` (and `.DXI`, `.DXH`) files into the
+- **Installing:** copy `bin/DEOS.COM`, `bin/DEOS.SYS`, `bin/*.DXA`, `bin/*.DXH`, `bin/TYPES.CFG`,
+  `bin/LICENSE.txt` (it becomes `LICENSE.TXT` on the MSX disk) and your `.DXA` (and `.DXH`) files into the
   same folder of the disk. *DeOS > About* points to `LICENSE.TXT` next to `DEOS.COM`, and the
   licence asks that it goes with the binaries.
   `DEOS.COM` and `DEOS.SYS` go together: since 0.10 DeOSmsx refuses a `DEOS.SYS` of another
