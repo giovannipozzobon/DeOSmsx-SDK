@@ -19,7 +19,7 @@
         .area   _HEADER (ABS)
         .org    0x8000
         .ascii  "DXA1"
-        .db     19, 0               ; API 19 (sdk/deos.h API_VERSION: keep the same)
+        .db     20, 0               ; API 20 (sdk/deos.h API_VERSION: keep the same)
         .dw     start
         .dw     _dxa_event
         .dw     _dxa_info

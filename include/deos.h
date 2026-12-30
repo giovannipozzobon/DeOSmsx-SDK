@@ -112,13 +112,17 @@
  * 4 more texts are translated. Titles, dialogs and d_ctl labels are
  * translated by DeOSmsx; d_tr is for the texts an application draws with
  * d_text and for the parts of a text it puts together.
+ * API 20 (DeOSmsx 0.28.1) added no function: d_dir with DDIR_TYPES in max
+ * lists the folders and only the files whose extension is in buf->name
+ * on entry ("DXL CSV": up to 3 of 3 letters), so that a small buffer holds
+ * what matters (the file chooser: fp_types).
  */
 #ifndef DEOS_H
 #define DEOS_H
 
 #include <stdint.h>
 
-#define API_VERSION 19
+#define API_VERSION 20
 
 /* d_time, d_settime (API 2) */
 typedef struct {
@@ -146,6 +150,8 @@ typedef struct {
 #define DA_RO       0x01        /* read-only (API 18: DFOP_ATTR) */
 #define DA_HIDDEN   0x02        /* hidden: d_dir lists it only with DDIR_HIDDEN */
 #define DDIR_HIDDEN 0x8000      /* | max of d_dir: the hidden entries too (API 18) */
+#define DDIR_TYPES  0x4000      /* | max of d_dir: folders, and files with an extension
+                                   in buf->name on entry, e.g. "DXL CSV" (API 20) */
 
 /* d_fop (API 5): src is a full path (A:\DIR\NAME), dst a folder that ends
    with a backslash (A:\DIR\ ) */

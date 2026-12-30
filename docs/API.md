@@ -1,4 +1,4 @@
-# DeOSmsx application API (API 19, DeOSmsx 0.28)
+# DeOSmsx application API (API 20, DeOSmsx 0.28.1)
 
 This is the reference for writing DeOSmsx applications (`.DXA` files) in C with SDCC.
 The declarations are in [include/deos.h](../include/deos.h) and
@@ -212,7 +212,7 @@ Every event names its window in `EV.win`: an application with two windows looks 
 | `uint16_t d_load(const char *path, void *buf, uint16_t max)` | the file (at most `max` bytes) into `buf`: the bytes read, `0xFFFF` = error |
 | `uint8_t d_save(const char *path, const void *buf, uint16_t len)` | `len` bytes as the file (made again if it exists): 0 or the error |
 | `uint16_t d_read(const char *path, void *buf, uint16_t max, dfile_t *f)` | API 4: part of a file, from `f->pos`; `f->size` comes back with the size of the file. 0 = at the end, `0xFFFF` = error. For files larger than the memory |
-| `uint16_t d_dir(const char *folder, dentry_t *buf, uint16_t max)` | API 5: the files and folders of `folder` (`"A:\DIR\"`, ending with `\`) into `buf`, at most `max`: how many, `0xFFFF` = error. Not `.`, `..` and hidden files (API 18: `max \| DDIR_HIDDEN` lists the hidden ones too). Unsorted |
+| `uint16_t d_dir(const char *folder, dentry_t *buf, uint16_t max)` | API 5: the files and folders of `folder` (`"A:\DIR\"`, ending with `\`) into `buf`, at most `max`: how many, `0xFFFF` = error. Not `.`, `..` and hidden files (API 18: `max \| DDIR_HIDDEN` lists the hidden ones too). API 20: `max \| DDIR_TYPES` lists the folders and only the files whose extension is in `buf->name` on entry (`"DXL CSV"`: up to 3 extensions of 3 letters), so that a small buffer holds what matters. Unsorted |
 | `void d_fop(uint8_t op, const char *src, const char *dst)` | API 5: a file operation, see below |
 | `void d_open(const char *path)` | API 5: open a file as a double click on the desktop would: with the application of its type (`TYPES.CFG`); a `.DXA` starts; an MSX-DOS program asks first. Done after the event |
 | `uint8_t d_fopen(const char *path, dfile_t *f)` | API 12: open a file for reading and keep it open: the number for `d_fread` and `d_fclose` (0 or 1), `0xFF` = it cannot be opened, or two are open already. With `f`: `f->pos` = 0, `f->size` = the size of the file |
@@ -508,6 +508,10 @@ the application. To use it, put in the application's folder a `.c` file with the
 - **The keys:** the cursor keys move, HOME goes to the first entry and CLS to the last; RETURN
   opens the folder or takes the name. Typing writes the name: it replaces a name the chooser
   put there.
+- **Only some types** (API 20, DeOSmsx 0.28.1): set `fp_types = "DXL CSV";` before `fp_open`
+  and the chooser lists the folders and only those files (`0`, the default: all of them). A
+  folder that holds more than the buffer has room for (21 bytes an entry) shows only the first
+  ones: with a small buffer, list only the types the application opens.
 
 ```c
 #include "fpick.h"
@@ -654,8 +658,8 @@ Calls between the two parts are ordinary calls. Keep the records of `d_dir` in
 ## 6. Versions
 
 - **Compatibility:** the API only grows: new functions are added at the end of the jump table,
-  and the old ones never change. An application built with this SDK has API 19 in its header,
-  so it needs DeOSmsx 0.28 or later; an older DeOSmsx refuses it with a message. An application
+  and the old ones never change. An application built with this SDK has API 20 in its header,
+  so it needs DeOSmsx 0.28.1 or later; an older DeOSmsx refuses it with a message. An application
   built for an older API keeps working on newer versions.
 
 | API | DeOSmsx | Added |
@@ -685,6 +689,7 @@ Calls between the two parts are ordinary calls. Keep the records of `d_dir` in
 | 17 | 0.27 | `d_askline` (a line of text); *Edit* has Undo, Find, Find next, Replace, Date and time for `DXA_DOC` (`K_UNDO`, `K_FIND`, `K_FINDNEXT`, `K_REPLACE`, `K_DATE`); the right button (GRAPH) opens the *Edit* menu on an application's window (the application gets no click) |
 | 18 | 0.28 | no new function: `d_dir` with `DDIR_HIDDEN`, `dentry_t.attr` with `DA_RO` and `DA_HIDDEN`, `d_fop` with `DFOP_DUP` and `DFOP_ATTR` |
 | 19 | 0.28 | `d_tr`: a text in the language chosen in *Settings* (`LANGxx.CFG`); dialog titles and buttons, window titles, `d_toast` and `d_ctl` labels are translated by DeOSmsx itself |
+| 20 | 0.28.1 | no new function: `d_dir` with `DDIR_TYPES` (only some extensions); in the SDK, `fp_types` of the file chooser. DeOSmsx shows the hourglass by itself while an application reads or writes a file (`d_load`, `d_read`, `d_fopen`, `d_save`, `d_dir`) |
 
 - **Checking the version:** an application that can do without a newer function may check
   `api_version()` before calling it.

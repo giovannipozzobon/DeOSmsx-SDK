@@ -182,7 +182,9 @@ new half is read.
 
 ### A wallpaper
 
-From DeOSmsx 0.28 *Settings > Wallpaper* shows `WALL.SC6`, next to `DEOS.COM`, as the desktop:
+From DeOSmsx 0.28 *Settings > Wallpaper* shows `WALL.SC6`, next to `DEOS.COM`, as the desktop.
+`bin/WALL.SC6` is an example (a sun over hills): copy it next to `DEOS.COM`. Without the file
+DeOSmsx says "WALL.SC6 is missing" on the task bar and keeps the plain desktop. Your own picture:
 
 ```sh
 python3 tools/img2msx.py beach.jpg -m 6 --fill -o WALL.SC6

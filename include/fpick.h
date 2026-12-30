@@ -39,6 +39,8 @@
 
 extern uint8_t fp_win;          /* the chooser's window, WIN_NONE = closed */
 extern char fp_path[80];        /* FP_DONE: "A:\DIR\NAME.EXT" */
+extern const char *fp_types;    /* 0: all the files; "DXL CSV": folders and only
+                                   these (API 20, DeOSmsx 0.28.1), set before fp_open */
 
 /* opens the chooser on folder ("A:\DIR\"), with name in the field (or ""),
    the entries in buf (size bytes): 0 = no window could be opened */

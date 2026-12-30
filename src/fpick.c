@@ -24,6 +24,7 @@
 
 uint8_t fp_win = WIN_NONE;
 char fp_path[80];
+const char *fp_types;            /* 0: all the files (variables start at 0) */
 
 static uint8_t mode;
 static uint8_t n;               /* entries read */
@@ -112,7 +113,14 @@ static void set_cur(uint8_t r)
 /* the folder read; the cursor on the entry named sel (if not 0) */
 static void read(const char *sel)
 {
-    uint16_t k = d_dir(folder, ent, maxe);
+    uint16_t k;
+    if (fp_types) {
+        strncpy(ent->name, fp_types, 12);       /* API 20: DDIR_TYPES */
+        ent->name[12] = 0;
+        k = d_dir(folder, ent, maxe | DDIR_TYPES);
+    } else {
+        k = d_dir(folder, ent, maxe);
+    }
     uint8_t r;
 
     err = k == 0xFFFF;
