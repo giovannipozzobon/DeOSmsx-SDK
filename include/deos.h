@@ -124,13 +124,16 @@
  * next to DEOS.COM at start-up: copying the .DXA installs the application,
  * without a .DXI or a line in TYPES.CFG (which still wins). An application
  * that reads its own file (a tail, d_read) adds DXA_HEAD to the offset.
+ * API 22 (DeOSmsx 0.30) added d_clip: the clipboard in a 16 KB segment of
+ * its own, shared by all applications and much faster than CLIP.TXT (which
+ * it still uses without a free segment, on 128 KB). Lost when DeOSmsx ends.
  */
 #ifndef DEOS_H
 #define DEOS_H
 
 #include <stdint.h>
 
-#define API_VERSION 21
+#define API_VERSION 22
 #define DXA_HEAD    256         /* API 21: the information block before the image */
 
 /* d_time, d_settime (API 2) */
@@ -290,9 +293,12 @@ typedef struct {
 #define K_FINDNEXT  0x07        /* Edit > Find next (CTRL+G), API 17 */
 #define K_REPLACE   0x0A        /* Edit > Replace... (CTRL+J), API 17 */
 #define K_DATE      0x04        /* Edit > Date and time (CTRL+D), API 17 */
-/* the clipboard: the file CLIP.TXT next to DEOS.COM (d_home), plain text
-   with CR LF (Note Pad, API 6) */
+/* the clipboard: plain text with CR LF (Note Pad). API 22: d_clip keeps it
+   in memory, the same for every application (DCLIP_PUT, DCLIP_GET); before,
+   and on 128 KB, the file CLIP.TXT next to DEOS.COM (d_home) */
 #define CLIP_FILE   "CLIP.TXT"
+#define DCLIP_PUT   1
+#define DCLIP_GET   0
 
 /* the 4 colours of SCREEN 6 */
 #define C_DESK      0           /* grey-blue */

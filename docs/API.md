@@ -1,4 +1,4 @@
-# DeOSmsx application API (API 21, DeOSmsx 0.29.0)
+# DeOSmsx application API (API 22, DeOSmsx 0.30.0)
 
 This is the reference for writing DeOSmsx applications (`.DXA` files) in C with SDCC.
 The declarations are in [include/deos.h](../include/deos.h) and
@@ -204,6 +204,7 @@ Every event names its window in `EV.win`: an application with two windows looks 
 | `uint8_t d_ask(const char *title, const char *text, char *field)` | a name to type (up to 12 characters, `NAME.EXT`), starting with `field`; 1 = OK and `field` holds it (give 16 bytes) |
 | `uint8_t d_askline(const char *title, const char *text, char *field)` | API 17: a line of any text (up to 48 characters), starting with `field`; 1 = OK and `field` holds it (give 49 bytes) |
 | `dtext_p d_tr(const char *text)` | API 19: `text` (English) in the language chosen in *Settings*, or `text` itself; see "Languages" below |
+| `uint16_t d_clip(uint8_t op, void *buf, uint16_t n)` | API 22: the clipboard in memory. `DCLIP_PUT`: `n` bytes of `buf` into it (at most 16 KB), 0 = done. `DCLIP_GET`: at most `n` bytes of it into `buf`: how many (0 = empty), `0xFFFF` = error. `buf` anywhere in `4000h–BFFFh` (also the `d_mem` segment); see "The clipboard" below |
 
 ### Files (paths like `"A:\DIR\NAME.EXT"`)
 
@@ -487,12 +488,24 @@ d_text(x, y, d_tr("Total:"), C_BLACK);
 - Add your texts to a `LANGxx.CFG` (one line each); `LANGIT.CFG` in `bin/` has those of
   DeOSmsx and its applications.
 
-### The clipboard (API 6)
+### The clipboard (API 22)
 
-The clipboard is a plain text file, `CLIP.TXT` next to `DEOS.COM` (`CLIP_FILE`; the folder is
-`d_home`), with CR LF at the end of the lines. Copy writes it with `d_save`, Paste reads it with
-`d_load`; so every application shares it, and it stays after DeOSmsx quits. On a
-write-protected disk Copy fails: say so.
+The clipboard is plain text with CR LF at the end of the lines, shared by every application.
+From DeOSmsx 0.30 (API 22) it is in memory: Copy puts the text with
+`d_clip(DCLIP_PUT, buf, n)`, Paste takes it with `d_clip(DCLIP_GET, buf, max)`. DeOSmsx keeps it
+in a 16 KB segment of its own, so it is much faster than a file on a floppy; it is lost when
+DeOSmsx ends. Without a free segment (128 KB) `d_clip` uses the file `CLIP.TXT` next to
+`DEOS.COM`, as before; on a write-protected disk Copy then fails: say so.
+
+```c
+if (d_clip(DCLIP_PUT, text + from, len))
+    d_message("My app", "The clipboard could not be written.");
+n = d_clip(DCLIP_GET, buf, room);          /* 0xFFFF = error, 0 = empty */
+```
+
+Before API 22 the clipboard was the file `CLIP.TXT` (`CLIP_FILE`, in `d_home`), written with
+`d_save` and read with `d_load`: an application that must also run on an older DeOSmsx checks
+`api_version()` and does that.
 
 ### The file chooser (`fpick`, DeOSmsx 0.9)
 
@@ -703,8 +716,8 @@ Calls between the two parts are ordinary calls. Keep the records of `d_dir` in
 ## 6. Versions
 
 - **Compatibility:** the API only grows: new functions are added at the end of the jump table,
-  and the old ones never change. An application built with this SDK has API 21 in its header,
-  so it needs DeOSmsx 0.29.0 or later; an older DeOSmsx refuses it with a message. An application
+  and the old ones never change. An application built with this SDK has API 22 in its header,
+  so it needs DeOSmsx 0.30.0 or later; an older DeOSmsx refuses it with a message. An application
   built for an older API keeps working on newer versions.
 
 | API | DeOSmsx | Added |
@@ -736,6 +749,7 @@ Calls between the two parts are ordinary calls. Keep the records of `d_dir` in
 | 19 | 0.28 | `d_tr`: a text in the language chosen in *Settings* (`LANGxx.CFG`); dialog titles and buttons, window titles, `d_toast` and `d_ctl` labels are translated by DeOSmsx itself |
 | 20 | 0.28.1 | no new function: `d_dir` with `DDIR_TYPES` (only some extensions); in the SDK, `fp_types` of the file chooser. DeOSmsx shows the hourglass by itself while an application reads or writes a file (`d_load`, `d_read`, `d_fopen`, `d_save`, `d_dir`) |
 | 21 | 0.29 | no new function: the information block of a `.DXA` (5a) with its icon and the types of files it opens; `TYPES.CFG` only for what it changes; `DXA_HEAD` |
+| 22 | 0.30 | `d_clip`: the clipboard in memory (`DCLIP_PUT`, `DCLIP_GET`), shared by all applications; `CLIP.TXT` only without a free segment |
 
 - **Checking the version:** an application that can do without a newer function may check
   `api_version()` before calling it.
