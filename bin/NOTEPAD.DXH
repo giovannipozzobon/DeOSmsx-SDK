@@ -27,9 +27,11 @@ A text editor for one file, up to 16 383 characters.
 ## Undo
 
 - **Edit > Undo** (CTRL+Z) takes back the last change: the characters
-  typed in one go, a deletion, a paste, a replace.
-- Undo again puts the change back.
-- Replace all cannot be undone.
+  typed in one go, a deletion, a paste, a replace. Again and again: one
+  change after the other.
+- **CTRL+Y** does again what Undo took back.
+- Replace all and opening a file cannot be undone.
+- With 128 KB only the last change: Undo again puts it back.
 
 ## Find and replace
 

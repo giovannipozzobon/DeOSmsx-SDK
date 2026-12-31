@@ -31,8 +31,9 @@ Errors: `#ERR` (a mistake in the formula), `#DIV/0`, `#OVF` (too big),
 - While editing: RETURN, TAB, up or down keep it and move. A click on a
   cell while you write a formula puts that cell in it.
 - A click on the name of the cell (left of the edit line) goes to a cell.
-- **Edit > Undo** (CTRL+Z) puts back the last cell changed; while you
-  edit a cell it drops what you typed.
+- **Edit > Undo** (CTRL+Z) puts back the last cell changed, then the one
+  before, and so on; **CTRL+Y** does it again. While you edit a cell
+  CTRL+Z drops what you typed.
 - **Edit > Find** (CTRL+F) looks for a text in the cells (formulas as
   typed, capitals or not), row by row from the cursor; **Find next**
   (CTRL+G) looks again; after the last one it starts from A1.

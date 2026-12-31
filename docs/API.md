@@ -1,4 +1,4 @@
-# DeOSmsx application API (API 22, DeOSmsx 0.30.0)
+# DeOSmsx application API (API 23, DeOSmsx 0.31.0)
 
 This is the reference for writing DeOSmsx applications (`.DXA` files) in C with SDCC.
 The declarations are in [include/deos.h](../include/deos.h) and
@@ -110,6 +110,7 @@ window, and you need not do anything for it. Drawing outside `EV_DRAW` goes stra
 | `K_OPEN`, `K_NEWDIR`, `K_RENAME`, `K_TRASH` | `DXA_FILES` only (CTRL+O, N, R, T) |
 | `K_OPEN`, `K_SAVE`, `K_SAVEAS`, `K_CUT`, `K_COPY`, `K_PASTE`, `K_SELALL` | `DXA_DOC` only (CTRL+O, S, E, X, C, V, A); the SELECT key also gives `K_CUT`; `K_SAVEAS` comes from DeOSmsx 0.9 |
 | `K_UNDO`, `K_FIND`, `K_FINDNEXT`, `K_REPLACE`, `K_DATE` | `DXA_DOC` only, from DeOSmsx 0.27: *Edit > Undo*, *Find...*, *Find next*, *Replace...*, *Date and time* (CTRL+Z, F, G, J, D) |
+| `K_REDO` | CTRL+Y (API 23): Redo; it has no menu item, the key reaches the application as typed |
 
 A CTRL+letter that is not the shortcut of an enabled menu item comes to the application as
 its control code (1–26). SHIFT is not part of the key: read it from the keyboard matrix of the
@@ -204,6 +205,7 @@ Every event names its window in `EV.win`: an application with two windows looks 
 | `uint8_t d_ask(const char *title, const char *text, char *field)` | a name to type (up to 12 characters, `NAME.EXT`), starting with `field`; 1 = OK and `field` holds it (give 16 bytes) |
 | `uint8_t d_askline(const char *title, const char *text, char *field)` | API 17: a line of any text (up to 48 characters), starting with `field`; 1 = OK and `field` holds it (give 49 bytes) |
 | `dtext_p d_tr(const char *text)` | API 19: `text` (English) in the language chosen in *Settings*, or `text` itself; see "Languages" below |
+| `uint16_t d_undo(uint8_t op, void *buf, uint16_t n)` | API 23: the history for Undo and Redo, 8 KB for the application in a segment of the system. `DUNDO_ADD`, `DUNDO_BACK`, `DUNDO_KEEP` put `n` bytes of `buf` on a list (0 = done, `0xFFFF` = no memory); `DUNDO_UNDO`, `DUNDO_REDO` take the last step of a list into `buf` (at most `n` bytes): its length, 0 = none; `DUNDO_CLEAR` empties both. See "Undo and Redo" below |
 | `uint16_t d_clip(uint8_t op, void *buf, uint16_t n)` | API 22: the clipboard in memory. `DCLIP_PUT`: `n` bytes of `buf` into it (at most 16 KB), 0 = done. `DCLIP_GET`: at most `n` bytes of it into `buf`: how many (0 = empty), `0xFFFF` = error. `buf` anywhere in `4000h–BFFFh` (also the `d_mem` segment); see "The clipboard" below |
 
 ### Files (paths like `"A:\DIR\NAME.EXT"`)
@@ -507,6 +509,35 @@ Before API 22 the clipboard was the file `CLIP.TXT` (`CLIP_FILE`, in `d_home`), 
 `d_save` and read with `d_load`: an application that must also run on an older DeOSmsx checks
 `api_version()` and does that.
 
+### Undo and Redo (API 23)
+
+From DeOSmsx 0.31 the system keeps the history: `d_undo` holds up to 8 KB of steps for each
+application, in a segment taken the first time (shared by the applications, half of it for the
+Undo list and half for the Redo list); the lists are emptied when the application ends. What a
+step holds is up to the application (at most 8188 bytes): Note Pad keeps where, how many
+characters to take away and the characters to put back; DeXCEL the column, the row and what
+the cell held. Applying a step gives its opposite, which goes to the other list:
+
+```c
+/* a change was made: its opposite (what puts things back) in step, n bytes */
+if (d_undo(DUNDO_ADD, step, n) == 0xFFFF)
+    keep_one_level_yourself();              /* no free segment (128 KB) */
+
+/* CTRL+Z (K_UNDO) and CTRL+Y (K_REDO) */
+n = d_undo(k == K_UNDO ? DUNDO_UNDO : DUNDO_REDO, step, room);
+if (n && n != 0xFFFF) {
+    make_opposite(step, n, opp, &m);        /* before applying it */
+    apply(step, n);
+    d_undo(k == K_UNDO ? DUNDO_BACK : DUNDO_KEEP, opp, m);
+}
+
+d_undo(DUNDO_CLEAR, 0, 0);                  /* a new document */
+```
+
+`DUNDO_ADD` empties the Redo list and forgets the oldest steps when the 8 KB are full;
+`DUNDO_BACK` and `DUNDO_KEEP` keep the other list. `buf` anywhere in `4000h–BFFFh` (the
+`d_mem` segment too).
+
 ### The file chooser (`fpick`, DeOSmsx 0.9)
 
 A window where the user goes through the drives and folders and picks a file to open, or a
@@ -716,8 +747,8 @@ Calls between the two parts are ordinary calls. Keep the records of `d_dir` in
 ## 6. Versions
 
 - **Compatibility:** the API only grows: new functions are added at the end of the jump table,
-  and the old ones never change. An application built with this SDK has API 22 in its header,
-  so it needs DeOSmsx 0.30.0 or later; an older DeOSmsx refuses it with a message. An application
+  and the old ones never change. An application built with this SDK has API 23 in its header,
+  so it needs DeOSmsx 0.31.0 or later; an older DeOSmsx refuses it with a message. An application
   built for an older API keeps working on newer versions.
 
 | API | DeOSmsx | Added |
@@ -750,6 +781,7 @@ Calls between the two parts are ordinary calls. Keep the records of `d_dir` in
 | 20 | 0.28.1 | no new function: `d_dir` with `DDIR_TYPES` (only some extensions); in the SDK, `fp_types` of the file chooser. DeOSmsx shows the hourglass by itself while an application reads or writes a file (`d_load`, `d_read`, `d_fopen`, `d_save`, `d_dir`) |
 | 21 | 0.29 | no new function: the information block of a `.DXA` (5a) with its icon and the types of files it opens; `TYPES.CFG` only for what it changes; `DXA_HEAD` |
 | 22 | 0.30 | `d_clip`: the clipboard in memory (`DCLIP_PUT`, `DCLIP_GET`), shared by all applications; `CLIP.TXT` only without a free segment |
+| 23 | 0.31 | `d_undo`: a history of 8 KB for each application, Undo and Redo of several steps (`DUNDO_*`); `K_REDO` (CTRL+Y) |
 
 - **Checking the version:** an application that can do without a newer function may check
   `api_version()` before calling it.

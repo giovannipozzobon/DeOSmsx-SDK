@@ -127,13 +127,16 @@
  * API 22 (DeOSmsx 0.30) added d_clip: the clipboard in a 16 KB segment of
  * its own, shared by all applications and much faster than CLIP.TXT (which
  * it still uses without a free segment, on 128 KB). Lost when DeOSmsx ends.
+ * API 23 (DeOSmsx 0.31) added d_undo: a history of changes for Undo and
+ * Redo, 8 KB for each application in a segment of the system, freed when
+ * the application ends. The application decides what a step holds.
  */
 #ifndef DEOS_H
 #define DEOS_H
 
 #include <stdint.h>
 
-#define API_VERSION 22
+#define API_VERSION 23
 #define DXA_HEAD    256         /* API 21: the information block before the image */
 
 /* d_time, d_settime (API 2) */
@@ -289,6 +292,7 @@ typedef struct {
 #define K_PASTE     0x16        /* Edit > Paste (CTRL+V) */
 #define K_SELALL    0x01        /* Edit > Select all (CTRL+A) */
 #define K_UNDO      0x1A        /* Edit > Undo (CTRL+Z), API 17 */
+#define K_REDO      0x19        /* Redo (CTRL+Y), API 23: no menu item */
 #define K_FIND      0x06        /* Edit > Find... (CTRL+F), API 17 */
 #define K_FINDNEXT  0x07        /* Edit > Find next (CTRL+G), API 17 */
 #define K_REPLACE   0x0A        /* Edit > Replace... (CTRL+J), API 17 */
@@ -299,6 +303,24 @@ typedef struct {
 #define CLIP_FILE   "CLIP.TXT"
 #define DCLIP_PUT   1
 #define DCLIP_GET   0
+
+/* d_undo (API 23): op, buf, n. A step is up to 8188 bytes the application
+   chooses (for example where, what to take away, what to put back).
+   DUNDO_ADD   a new change: onto the Undo list, the Redo list emptied;
+               the oldest steps go when 8 KB are full. 0, or 0xFFFF (no
+               memory: keep a simpler Undo of your own)
+   DUNDO_UNDO  the last step of the Undo list into buf (n = its size);
+               returns its length, 0 when the list is empty
+   DUNDO_REDO  the same with the Redo list
+   DUNDO_BACK  onto the Redo list (the opposite of a step just undone)
+   DUNDO_KEEP  onto the Undo list, the Redo list kept (after a Redo)
+   DUNDO_CLEAR both lists emptied (a new document) */
+#define DUNDO_ADD   2
+#define DUNDO_KEEP  3
+#define DUNDO_BACK  4
+#define DUNDO_UNDO  5
+#define DUNDO_REDO  6
+#define DUNDO_CLEAR 7
 
 /* the 4 colours of SCREEN 6 */
 #define C_DESK      0           /* grey-blue */

@@ -61,5 +61,6 @@
 #define d_askline ((uint8_t (*)(const char *title, const char *text, char *field))0x01A5)
 #define d_tr ((dtext_p (*)(const char *s))0x01A8)
 #define d_clip ((uint16_t (*)(uint8_t op, void *buf, uint16_t n))0x01AB)
+#define d_undo ((uint16_t (*)(uint8_t op, void *buf, uint16_t n))0x01AE)
 
 #endif
