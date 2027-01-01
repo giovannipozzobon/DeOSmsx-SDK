@@ -219,6 +219,9 @@ used (the task bar is under them). With a wallpaper DeOSmsx draws straight on th
 - **Tools (DeOSmsx 0.32):** `SYSINFO.DXA` (About this MSX: processor, VDP, memory, DOS, drives),
   `DISKS.DXA` (mounts `.DSK` images with a double click on Nextor 2.1, makes and copies them,
   partitions) and `CHART.DXA` (the charts of DeXCEL, CTRL+P) are in `bin/` too.
+- **Desktop keys (DeOSmsx 0.33):** TAB brings the next window to the front (CTRL+TAB with an
+  application on top), BS goes up one folder in a disk window; *File > Open as text* and
+  *Quick view* for a selected file.
 - **Mouse:** a mouse in port 1 or 2, a joystick, or the cursor keys.
 
 ## Versions

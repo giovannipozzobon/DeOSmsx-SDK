@@ -135,13 +135,17 @@
  * d_fop(DFOP_DRIVES): the drive icons again after a drive came or went.
  * Since API 24 the application on top gets ESC too, as K_ESC (before, only
  * after d_full); a menu or a dialog still takes it first.
+ * API 25 (DeOSmsx 0.33) added d_ext: standard dialogs (a form of up to 6
+ * fields, "Save the changes?", "Replace it?"), starting another
+ * application now or when this one ends, drawing from a list (lines,
+ * ellipses, boxes, texts).
  */
 #ifndef DEOS_H
 #define DEOS_H
 
 #include <stdint.h>
 
-#define API_VERSION 24
+#define API_VERSION 25
 #define DXA_HEAD    256         /* API 21: the information block before the image */
 
 /* d_time, d_settime (API 2) */
@@ -345,6 +349,65 @@ typedef struct {
 } dregs_t;
 #define DDOS_CALL   8
 #define DFOP_DRIVES 16
+
+/* d_ext (API 25): d_ext(op, p, n)
+   DX_FORM     p = dform_t: a dialog with up to 6 fields, OK / Cancel (RETURN
+               / ESC); TAB and the arrows move between the fields. 1 = OK:
+               the values are written back; 0 = Cancel: nothing changes.
+   DX_SAVEASK  p = the document: "Save the changes to NAME?" Save / Don't
+               save / Cancel: 2, 1, 0 (RETURN = Save, ESC = Cancel).
+   DX_REPLACE  p = the file: "NAME already exists. Replace it?" 1 / 0.
+   DX_RUN      p = "APP.DXA\tFILE" (or "APP.DXA"): that application starts
+               with the file (its d_arg) after this event; a name without a
+               drive is next to DEOS.COM. Two applications run at once at
+               most.
+   DX_CHAIN    p = the same: it starts when this application ends (for
+               example an application that handed a picture to another
+               says where to come back).
+   DX_DRAW     p = ddraw_t[], n = how many (0 = up to DD_END): drawn in the
+               clipping of EV_DRAW, the coordinates from DD_ORIGIN (give the
+               window's content x, y first). The strings and the list in
+               8000h-BFFFh. The result: the elements drawn.
+   The texts of the dialogs and the labels go through d_tr (LANGxx.CFG). */
+#define DX_FORM     1
+#define DX_SAVEASK  2
+#define DX_REPLACE  3
+#define DX_RUN      4
+#define DX_CHAIN    5
+#define DX_DRAW     6
+typedef struct {
+    uint8_t type;               /* DF_xxx */
+    uint8_t max;                /* TEXT, NAME, NUM, DATE: most characters (up to 40) */
+    const char *label;
+    void *val;                  /* TEXT...: char buffer (max + 1); CHOICE, CHECK: uint8_t */
+    const char *items;          /* CHOICE: "One|Two|Three" */
+} dfield_t;
+typedef struct {
+    const char *title;
+    uint8_t n;                  /* fields, up to 6 */
+    dfield_t f[6];
+} dform_t;
+#define DF_TEXT     1
+#define DF_NAME     2           /* a file name: upper case, no spaces */
+#define DF_NUM      3           /* digits, - . , */
+#define DF_DATE     4           /* digits, / : and space */
+#define DF_CHOICE   5           /* a click, SPACE or the arrows: the next item */
+#define DF_CHECK    6           /* a click or SPACE */
+typedef struct {
+    uint8_t op;                 /* DD_xxx */
+    uint8_t c;                  /* the colour (DD_BOX: the fill) */
+    int16_t x, y, w, h;         /* from the origin; DD_LINE: to x + w, y + h */
+    const char *s;              /* DD_TEXT */
+} ddraw_t;
+#define DD_END      0
+#define DD_FILL     1
+#define DD_FRAME    2
+#define DD_BOX      3           /* white or c inside, a black frame */
+#define DD_LINE     4
+#define DD_TEXT     5
+#define DD_ELLIPSE  6           /* in the box x, y, w, h */
+#define DD_DISC     7           /* a filled ellipse */
+#define DD_ORIGIN   8           /* x, y: added to the ones after */
 
 /* the 4 colours of SCREEN 6 */
 #define C_DESK      0           /* grey-blue */

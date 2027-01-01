@@ -63,5 +63,6 @@
 #define d_clip ((uint16_t (*)(uint8_t op, void *buf, uint16_t n))0x01AB)
 #define d_undo ((uint16_t (*)(uint8_t op, void *buf, uint16_t n))0x01AE)
 #define d_dos ((uint16_t (*)(uint8_t op, void *buf, uint16_t n))0x01B1)
+#define d_ext ((uint16_t (*)(uint8_t op, void *p, uint16_t n))0x01B4)
 
 #endif

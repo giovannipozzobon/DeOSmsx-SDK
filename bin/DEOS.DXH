@@ -24,7 +24,13 @@ Trash, on MSX-DOS 2 or Nextor.
 
 - Drag an icon to another folder to move it, to another disk to copy it,
   to the Trash to throw it away. **Special > Empty Trash** deletes it all.
-- **File** has Open, New folder, Rename, Move to Trash, Get info and Run.
+- **File** has Open, New folder, Rename, Move to Trash, Run, and for a
+  file **Open as text** (Note Pad) and **Quick view** (its first bytes,
+  as text or in hex; a click or ESC closes it).
+- The title of a disk window says how many items it has and the free room.
+- **BS** in a disk window goes up one folder.
+- **TAB** (CTRL+TAB with an application on top) brings the next window
+  to the front.
 - **View** shows a folder as icons or as a list.
 - **Special > RAM disk** makes a disk in the free memory (drive H:).
 

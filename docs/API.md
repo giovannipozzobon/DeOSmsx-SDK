@@ -1,4 +1,4 @@
-# DeOSmsx application API (API 24, DeOSmsx 0.32.0)
+# DeOSmsx application API (API 25, DeOSmsx 0.33.0)
 
 This is the reference for writing DeOSmsx applications (`.DXA` files) in C with SDCC.
 The declarations are in [include/deos.h](../include/deos.h) and
@@ -539,6 +539,67 @@ if (d_dos(DDOS_CALL, &r, 0x79) == 0) /* _GDLI: what drive B: is */
 - Do not use it for files: `d_load`, `d_fopen`, `d_dir`, `d_fop` show the hourglass, ask for a
   missing disk and keep the windows up to date.
 
+### Forms, questions, drawing lists, other applications (API 25)
+
+`uint16_t d_ext(uint8_t op, void *p, uint16_t n)` groups several services under one entry.
+
+**A form** (`DX_FORM`): up to 6 fields in a dialog, with OK and Cancel. TAB and the cursor keys
+move between the fields, RETURN is OK, ESC is Cancel. The result is 1 (OK) or 0; the variables
+of the application get the new values only with OK.
+
+```c
+static char name[21] = "MSX", num[9] = "42", date[11] = "01/01/2027";
+static uint8_t colour = 1, bold = 1;
+static dform_t form = { "Options", 5, {
+    { DF_NAME,   12, "Name:",   name,    0 },     /* max characters, label, value */
+    { DF_NUM,     8, "Number:", num,     0 },     /* digits and - . , */
+    { DF_DATE,   10, "Date:",   date,    0 },     /* digits and / : space */
+    { DF_CHOICE,  0, "Colour:", &colour, "Red|Green|Blue" },  /* SPACE or a click: the next */
+    { DF_CHECK,   0, "Bold:",   &bold,   0 },     /* 0 or 1 */
+} };
+if (d_ext(DX_FORM, &form, 0)) { /* OK: name, num, date, colour, bold changed */ }
+```
+
+`DF_TEXT` takes any character, `DF_NAME` the characters of a file name (letters, made capital,
+digits and `. _ - ! $`). A text field holds up to 40 characters.
+
+**The standard questions**, in the language chosen in *Settings*:
+- `d_ext(DX_SAVEASK, "A:\LETTER.TXT", 0)`: "Save the changes to LETTER.TXT?" with *Save* (2,
+  RETURN), *Don't save* (1) and *Cancel* (0, ESC). Ask it before closing a changed document.
+- `d_ext(DX_REPLACE, "README.TXT", 0)`: "README.TXT already exists. Replace it?" with *Replace*
+  (1, RETURN) and *Cancel* (0, ESC).
+
+**A drawing list** (`DX_DRAW`): a list of `ddraw_t` (`op, c, x, y, w, h, s`) drawn in one call,
+clipped like the other drawing functions (call it in `EV_DRAW`). `n` is the number of items, or
+0 to stop at `DD_END`. Coordinates are relative to the origin, which is 0,0 (the screen) at the
+start and which `DD_ORIGIN` moves by its `x`, `y`.
+
+```c
+static ddraw_t pic[] = {
+    { DD_ORIGIN,  0,        0,  0,  0,  0, 0 },  /* x, y set from EV.x, EV.y below */
+    { DD_BOX,     C_WHITE,  4,  4, 212, 92, 0 }, /* filled, with a black frame */
+    { DD_DISC,    C_ORANGE, 10, 10, 60, 40, 0 }, /* a filled ellipse in the box x,y,w,h */
+    { DD_ELLIPSE, C_BLACK,  80, 10, 60, 40, 0 },
+    { DD_LINE,    C_BLACK, 150, 10, 60, 40, 0 }, /* from x,y to x+w,y+h (w, h may be < 0) */
+    { DD_FILL,    C_DESK,   10, 60, 40, 20, 0 },
+    { DD_FRAME,   C_BLACK,  60, 60, 40, 20, 0 },
+    { DD_TEXT,    C_BLACK, 110, 66,  0,  0, "Hello" },
+    { DD_END }
+};
+/* in EV_DRAW */
+pic[0].x = EV.x; pic[0].y = EV.y;
+d_ext(DX_DRAW, pic, 0);
+```
+
+**Another application:**
+- `d_ext(DX_RUN, "NOTEPAD.DXA\tA:\NOTES.TXT", 0)` starts it now, with the file as its
+  argument (`d_arg`), as a double click on the file would. Without a drive the `.DXA` is looked
+  for next to `DEOS.COM`; the tab and the file may be left out. Two applications run at once at
+  most: DeOSmsx says so if there is no room.
+- `d_ext(DX_CHAIN, "PAINT.DXA\tA:\PIC.SC5", 0)` starts it when this application ends (call
+  `d_exit` after it, or let the user close it). The second application may send the user back
+  the same way, with its own `DX_CHAIN`.
+
 ### Undo and Redo (API 23)
 
 From DeOSmsx 0.31 the system keeps the history: `d_undo` holds up to 8 KB of steps for each
@@ -777,8 +838,8 @@ Calls between the two parts are ordinary calls. Keep the records of `d_dir` in
 ## 6. Versions
 
 - **Compatibility:** the API only grows: new functions are added at the end of the jump table,
-  and the old ones never change. An application built with this SDK has API 24 in its header,
-  so it needs DeOSmsx 0.32.0 or later; an older DeOSmsx refuses it with a message. An application
+  and the old ones never change. An application built with this SDK has API 25 in its header,
+  so it needs DeOSmsx 0.33.0 or later; an older DeOSmsx refuses it with a message. An application
   built for an older API keeps working on newer versions.
 
 | API | DeOSmsx | Added |
@@ -813,11 +874,27 @@ Calls between the two parts are ordinary calls. Keep the records of `d_dir` in
 | 22 | 0.30 | `d_clip`: the clipboard in memory (`DCLIP_PUT`, `DCLIP_GET`), shared by all applications; `CLIP.TXT` only without a free segment |
 | 23 | 0.31 | `d_undo`: a history of 8 KB for each application, Undo and Redo of several steps (`DUNDO_*`); `K_REDO` (CTRL+Y) |
 | 24 | 0.32 | `d_dos`: a function of MSX-DOS 2 or Nextor (`DDOS_CALL`, `dregs_t`); `d_fop(DFOP_DRIVES)`; ESC reaches the application as `K_ESC`; the kind `DISK` |
+| 25 | 0.33 | `d_ext`: forms (`DX_FORM`), the questions "Save the changes?" and "Replace it?" (`DX_SAVEASK`, `DX_REPLACE`), drawing lists (`DX_DRAW`), other applications (`DX_RUN`, `DX_CHAIN`). On the desktop: *File > Open as text* and *Quick view*, TAB for the next window, BS to go up a folder, the items and the free room in the title of a disk window |
 
 - **Checking the version:** an application that can do without a newer function may check
   `api_version()` before calling it.
 
 ## 7. Advice
+
+### Background music
+
+DeOSmsx reads the mouse and the joystick through the PSG in the interrupt (`H.TIMI`). An
+application that plays music while it runs must share both:
+- **The hook:** to play from the interrupt, save the 5 bytes of `H.TIMI` (`FD9Fh`), put a jump
+  to your player there, and end your player with a jump to the saved bytes, so the DeOSmsx
+  handler still runs. Put the 5 bytes back before `d_exit` (and before the application could
+  be closed: in the event that ends it), and keep the player in the application's memory
+  (`8000h–BFFFh`), which stays in page 2 only while the application runs: test that it is
+  there, or play from `d_timer` events instead, which is simpler and safe.
+- **Register 7 of the PSG** (the mixer): write it with **bit 7 = 1 and bit 6 = 0** (port B an
+  output, port A an input), for example `value & 0x3F | 0x80`. Other values stop the mouse.
+- **Registers 14 and 15** (the joystick ports): never write them.
+- **At the end** leave the PSG silent: volumes (registers 8, 9, 10) at 0.
 
 - Use the SDCC options of the [Makefile](../Makefile) (`-mz80 --opt-code-size`, the code at
   `8010h`, the data at `B000h`). Avoid `printf`, `malloc` and floating point: they are large.
