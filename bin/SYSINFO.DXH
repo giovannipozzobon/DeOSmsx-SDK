@@ -1,0 +1,20 @@
+# About this MSX
+
+What this MSX is:
+
+- **Computer**: MSX2, MSX2+ or turbo R, and the screen at 50 or 60 Hz.
+- **Processor**: the Z80 (or R800) and its speed, measured while the
+  window opens.
+- **Video**: the video chip (V9938, V9958) and its memory.
+- **Memory**: all the memory of the mappers and how much is free; the RAM
+  disk, if there is one.
+- **DOS**: MSX-DOS 2 or Nextor, and its version.
+- **Drives**: every drive with its size and its free space; a mounted
+  `.DSK`, the RAM disk; "no disk" when the drive is empty.
+- **Network**: the network driver and the IP address, if there is one.
+
+**Read again** (or the key R) reads it all again, for example after you
+changed a disk. ESC or RETURN closes the window.
+
+The name of the model is not shown: an MSX does not keep it in a standard
+place.

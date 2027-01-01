@@ -1,0 +1,19 @@
+# Chart
+
+A chart of the numbers that DeXCEL sends (CTRL+P in DeXCEL), or of any
+`.DXC` file.
+
+- **Bars** (key B): a bar for each value, below the line of 0 when it is
+  negative.
+- **Lines** (key L): the values joined by a line.
+- **Pie** (key P): the values above 0 as slices, with their names and
+  values beside the pie.
+
+The name of each value is the first column of the cells sent, when there
+are two or more; else the number of its row. Up to 32 values.
+
+ESC or RETURN closes the window.
+
+A `.DXC` file is text: a first line with the range of the cells
+(`B2:C9`), then a line for each value, its fields separated by TAB; the
+last one is the value.

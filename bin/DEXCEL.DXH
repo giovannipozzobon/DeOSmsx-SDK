@@ -5,7 +5,8 @@ A spreadsheet of 26 columns (A-Z) and 999 rows.
 ## Cells
 
 A cell holds text, a number (two decimals) or a formula. A formula starts
-with `=` and has `+ - * /`, brackets, cells (`B3`) and the functions:
+with `=` and has `+ - * /`, `%` after a number (`=B2*15%`), brackets,
+cells (`B3`) and the functions:
 
 | Function | What it gives |
 |---|---|
@@ -17,19 +18,37 @@ with `=` and has `+ - * /`, brackets, cells (`B3`) and the functions:
 | `INT(x)` | rounded down to a whole number |
 | `ROUND(x, d)` | rounded to `d` decimals (2 to -6) |
 | `IF(test, yes, no)` | `yes` if the test is not 0, else `no` |
+| `MOD(x, y)` | what is left of `x` divided by `y` |
+| `SQRT(x)` | the square root |
+| `STDEV(A1:A5)` | the standard deviation (of a sample) |
+| `AND(...)`, `OR(...)` | 1 if all / any of the values is not 0 |
 
 Comparisons `< > = <= >= <>` give 1 (true) or 0: `=IF(B2>=10, B2*2, 0)`.
 
+`&` joins texts: `=A1&" "&B1`. A text that starts with `'` stays text,
+even if it looks like a number: `'08034`. `10%` typed in a cell is 0.10.
+
+A cell in a formula moves when the formula is copied or filled: `B3`
+copied one row down becomes `B4`. `$` keeps a part of it: `$B$3` never
+moves, `B$3` keeps the row, `$B3` the column.
+
 Errors: `#ERR` (a mistake in the formula), `#DIV/0`, `#OVF` (too big),
-`#CIRC` (a cell that needs itself), `#REF` (a row out of 1-999).
+`#CIRC` (a cell that needs itself), `#REF` (a cell out of the sheet),
+`#NUM` (the root of a number below 0).
 
 ## Keys
 
 - The cursor keys move; TAB right; HOME goes to A1, CLS to the last cell
-  used; SHIFT+up/down a page.
+  used; CTRL+up/down a page.
+- **SHIFT+cursor keys** (or SHIFT+click) select a box of cells; **CTRL+A**
+  selects all of them. Copy, Cut, DEL and the chart work on the box.
+- **CTRL+R** fills down: the top row of the box goes into the rows below
+  it, the cells of its formulas moved; without a box, the cell above goes
+  into the cell at the cursor.
 - Typing starts a new content; RETURN edits the cell; DEL or BS clears it.
 - While editing: RETURN, TAB, up or down keep it and move. A click on a
-  cell while you write a formula puts that cell in it.
+  cell while you write a formula puts that cell in it. ESC drops what you
+  typed.
 - A click on the name of the cell (left of the edit line) goes to a cell.
 - **Edit > Undo** (CTRL+Z) puts back the last cell changed, then the one
   before, and so on; **CTRL+Y** does it again. While you edit a cell
@@ -41,14 +60,20 @@ Errors: `#ERR` (a mistake in the formula), `#DIV/0`, `#OVF` (too big),
 - **Edit > Date and time** (CTRL+D) writes the date and the time
   (`30/12/2026 14:05`) in the cell, as text.
 - **CTRL+B** puts in the cell the sum of the numbers right above it.
-- **CTRL+P** shows a bar chart of the numbers of the column at the cursor
-  (the numbers right above it, if the cell is empty). RETURN, SPACE or a
-  click closes it.
+- **CTRL+P** opens the application **Chart** with the numbers of the box
+  (without one, the numbers of the column at the cursor, or right above it
+  if the cell is empty): bars, lines or a pie. Up to 32 values; with two
+  columns the first one gives the names.
 - A click on the **letter of a column** asks its width (32 to 200 pixels);
   the `.DXL` keeps it.
 
 ## Files
 
 **File > Open, Save, Save as**: `.DXL` keeps the formulas; a name ending in
-`.CSV` saves the values separated by commas. Cut, Copy and Paste use
-`CLIP.TXT`, shared with the other applications.
+`.CSV` saves the values separated by commas. A sheet holds up to 5.5 KB of
+cells.
+
+Cut, Copy and Paste use the clipboard shared with the other applications:
+the cells as typed, TAB between the columns and a line for each row. A box
+copied in DeXCEL and pasted elsewhere in the sheet moves the cells of its
+formulas; a text from Note Pad fills the cells from the cursor.

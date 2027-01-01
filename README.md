@@ -216,6 +216,9 @@ used (the task bar is under them). With a wallpaper DeOSmsx draws straight on th
   bytes a file (see `LANGIT.CFG`; no accents, the font is ASCII). It needs a free memory
   segment: with 128 KB DeOSmsx stays in English.
 - **Games:** `MINES.DXA` (Mines) is in `bin/` too.
+- **Tools (DeOSmsx 0.32):** `SYSINFO.DXA` (About this MSX: processor, VDP, memory, DOS, drives),
+  `DISKS.DXA` (mounts `.DSK` images with a double click on Nextor 2.1, makes and copies them,
+  partitions) and `CHART.DXA` (the charts of DeXCEL, CTRL+P) are in `bin/` too.
 - **Mouse:** a mouse in port 1 or 2, a joystick, or the cursor keys.
 
 ## Versions

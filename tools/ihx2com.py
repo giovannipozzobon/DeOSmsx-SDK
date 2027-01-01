@@ -41,7 +41,7 @@ the image, which DeOSmsx reads but does not load (docs/02-design.md, 8.1):
        2 white, 3 orange
   160  the types (--types "DXL:SHEET CSV:SHEET"): 4 bytes each, the
        extension (3 letters, 0 after a shorter one) and the icon of such a
-       document: 0 FILE, 1 TEXT, 2 PROGRAM, 3 APP, 4 PICTURE, 5 SHEET
+       document: 0 FILE, 1 TEXT, 2 PROGRAM, 3 APP, 4 PICTURE, 5 SHEET, 6 DISK
 The rest is 0. An application that reads its own file (the tail) adds 256.
 
 usage: ihx2com.py in.ihx out.com [--base 0x100] [--top 0x4000] [--data 0xC100]
@@ -100,7 +100,7 @@ def symbol(mapfile, name):
     sys.exit("ihx2com: no %s in %s" % (name, mapfile))
 
 
-KINDS = ["FILE", "TEXT", "PROGRAM", "APP", "PICTURE", "SHEET"]
+KINDS = ["FILE", "TEXT", "PROGRAM", "APP", "PICTURE", "SHEET", "DISK"]
 
 
 def dxi_icon(path):

@@ -1,0 +1,25 @@
+# Disks
+
+Disk images (`.DSK`) and partitions. Mounting needs **Nextor** 2.1;
+the floppy operations work with MSX-DOS 2 too.
+
+A double click on a `.DSK` mounts it on the first free drive letter: its
+icon appears on the desktop, and it works as a disk. The file must lie in
+consecutive sectors on its disk (a file copied on a fresh disk does).
+
+The window lists the drives; select one, then:
+
+| Button | What it does |
+|---|---|
+| **Mount .DSK...** | mounts a `.DSK` chosen in the file chooser |
+| **Unmount** | puts the drive back as it was at start-up |
+| **New .DSK...** | creates an empty 720 KB disk image |
+| **Floppy > .DSK...** | copies floppy A: into a `.DSK` |
+| **.DSK > floppy...** | writes a `.DSK` onto floppy A: (all of A: is lost) |
+| **Copy floppy** | copies a floppy onto another one, through a file on another drive |
+| **Partitions** | lists the partitions of the Nextor devices; **Mount** puts the one selected on a free letter; **Drives** goes back |
+
+When DeOSmsx itself runs from floppy A:, the floppy operations ask you to
+put the other disk in, then DeOSmsx's disk back.
+
+Creating and deleting partitions is not here: use FDISK of Nextor.

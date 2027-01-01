@@ -1,4 +1,4 @@
-# DeOSmsx application API (API 23, DeOSmsx 0.31.0)
+# DeOSmsx application API (API 24, DeOSmsx 0.32.0)
 
 This is the reference for writing DeOSmsx applications (`.DXA` files) in C with SDCC.
 The declarations are in [include/deos.h](../include/deos.h) and
@@ -106,7 +106,7 @@ window, and you need not do anything for it. Drawing outside `EV_DRAW` goes stra
 | `K_INS` | 12h |
 | `K_RIGHT`, `K_LEFT`, `K_UP`, `K_DOWN` | 1Ch–1Fh |
 | `K_DEL` | 7Fh |
-| `K_ESC` | 1Bh, only after `d_full`: ESC gave the desktop back (otherwise DeOSmsx keeps ESC for menus and dialogs) |
+| `K_ESC` | 1Bh. From API 24 ESC reaches the application in front (to leave what is being typed, to close a window); a menu or a dialog that is open takes it first. Before API 24 only after `d_full` |
 | `K_OPEN`, `K_NEWDIR`, `K_RENAME`, `K_TRASH` | `DXA_FILES` only (CTRL+O, N, R, T) |
 | `K_OPEN`, `K_SAVE`, `K_SAVEAS`, `K_CUT`, `K_COPY`, `K_PASTE`, `K_SELALL` | `DXA_DOC` only (CTRL+O, S, E, X, C, V, A); the SELECT key also gives `K_CUT`; `K_SAVEAS` comes from DeOSmsx 0.9 |
 | `K_UNDO`, `K_FIND`, `K_FINDNEXT`, `K_REPLACE`, `K_DATE` | `DXA_DOC` only, from DeOSmsx 0.27: *Edit > Undo*, *Find...*, *Find next*, *Replace...*, *Date and time* (CTRL+Z, F, G, J, D) |
@@ -251,6 +251,7 @@ typedef struct {
 | `DFOP_DELETE` | delete `src` for ever (asks first) |
 | `DFOP_DELETE \| DFOP_NOASK` | API 9: delete `src` for ever without asking: for an application that has asked once for many files (`d_confirm`) |
 | `DFOP_DUP` | API 18: a copy of `src` in its own folder (asks the new name; `dst` is not used) |
+| `DFOP_DRIVES` | API 24: after a drive came or went (Nextor `_MAPDRV`), the drive icons on the desktop again; the windows of a drive that is not there any more close. `src` and `dst` are `""` |
 | `DFOP_ATTR` | API 18: the attributes of `src`: `dst` is `"0"` plus `DA_RO` and/or `DA_HIDDEN` (e.g. `"\x30"` none, `"\x31"` read-only; build it as `c[0] = '0' + bits, c[1] = 0`) |
 
 Many files: call `d_fop` for one, `d_timer(win, 1)`, and the next on the `EV_TICK`, one per
@@ -509,6 +510,35 @@ Before API 22 the clipboard was the file `CLIP.TXT` (`CLIP_FILE`, in `d_home`), 
 `d_save` and read with `d_load`: an application that must also run on an older DeOSmsx checks
 `api_version()` and does that.
 
+### MSX-DOS and Nextor functions (API 24)
+
+`uint16_t d_dos(DDOS_CALL, dregs_t *r, uint16_t function)` calls a function of MSX-DOS 2 or of
+Nextor (the BDOS at `0005h`, `C` = `function`) with the registers in `r`, which come back with
+what the function gave. The result is the error code (`A`), 0 = done; a disk error does not
+stop DeOSmsx with its own "Abort/Retry" question, it comes back as its code.
+
+```c
+dregs_t r;
+static uint8_t buf[64];
+memset(&r, 0, sizeof r);
+r.af = 0x0200;                       /* A = drive 2 (B:) */
+r.hl = (uint16_t)buf;
+if (d_dos(DDOS_CALL, &r, 0x79) == 0) /* _GDLI: what drive B: is */
+    status = buf[0];                 /* 0 free, 1 a device, 3 a mounted file ... */
+```
+
+- **Pointers** in `r` (a path, the transfer address, a buffer) must be in `8000h–BFFFh`, the
+  application's memory; not in the `d_mem` segment.
+- **Nextor functions `78h–7Ch`** (`_GDRVR`, `_GDLI`, `_GPART`, `_CDRVR`, `_MAPDRV`) reach only
+  the primary mapper, while the application may be in an expansion: DeOSmsx passes the 64 bytes
+  at `HL` through a buffer of its own. Give at most 64 bytes there.
+- **IX and IY** may not come back from MSX-DOS. To tell Nextor from MSX-DOS 2, call `_GDRVR`
+  (`78h`): MSX-DOS 2 does not know it (error `DCh`).
+- **A drive mounted or unmounted** (`_MAPDRV`): call `d_fop(DFOP_DRIVES, "", "")` so the desktop
+  shows it. The apps *About this MSX* and *Disks* of DeOSmsx are made this way.
+- Do not use it for files: `d_load`, `d_fopen`, `d_dir`, `d_fop` show the hourglass, ask for a
+  missing disk and keep the windows up to date.
+
 ### Undo and Redo (API 23)
 
 From DeOSmsx 0.31 the system keeps the history: `d_undo` holds up to 8 KB of steps for each
@@ -601,7 +631,7 @@ In this SDK, write them in a file `TYPES` in the folder of your application, one
 LOG:TEXT CFG:TEXT
 ```
 
-The kind gives the icon: `FILE, TEXT, PROGRAM, APP, PICTURE, SHEET`. Up to 16 types; an
+The kind gives the icon: `FILE, TEXT, PROGRAM, APP, PICTURE, SHEET`, and from DeOSmsx 0.32 `DISK` (a disk image). Up to 16 types; an
 extension has up to 3 letters. `make` passes them to `tools/ihx2com.py --types "LOG:TEXT CFG:TEXT"`.
 The application gets the file with `d_arg`.
 
@@ -616,7 +646,7 @@ DXA          app       *
 COM          program   DOS
 ```
 
-The icon is one of `file, text, program, app, picture, sheet`. The application is a `.DXA`
+The icon is one of `file, text, program, app, picture, sheet, disk`. The application is a `.DXA`
 next to `DEOS.COM`, `*` (it is an application itself) or `DOS` (an MSX-DOS program, run after
 DeOSmsx quits, and back after it). DeOSmsx keeps up to 28 types in all. When two applications
 say the same extension, the first `.DXA` in the folder gets it.
@@ -747,8 +777,8 @@ Calls between the two parts are ordinary calls. Keep the records of `d_dir` in
 ## 6. Versions
 
 - **Compatibility:** the API only grows: new functions are added at the end of the jump table,
-  and the old ones never change. An application built with this SDK has API 23 in its header,
-  so it needs DeOSmsx 0.31.0 or later; an older DeOSmsx refuses it with a message. An application
+  and the old ones never change. An application built with this SDK has API 24 in its header,
+  so it needs DeOSmsx 0.32.0 or later; an older DeOSmsx refuses it with a message. An application
   built for an older API keeps working on newer versions.
 
 | API | DeOSmsx | Added |
@@ -782,6 +812,7 @@ Calls between the two parts are ordinary calls. Keep the records of `d_dir` in
 | 21 | 0.29 | no new function: the information block of a `.DXA` (5a) with its icon and the types of files it opens; `TYPES.CFG` only for what it changes; `DXA_HEAD` |
 | 22 | 0.30 | `d_clip`: the clipboard in memory (`DCLIP_PUT`, `DCLIP_GET`), shared by all applications; `CLIP.TXT` only without a free segment |
 | 23 | 0.31 | `d_undo`: a history of 8 KB for each application, Undo and Redo of several steps (`DUNDO_*`); `K_REDO` (CTRL+Y) |
+| 24 | 0.32 | `d_dos`: a function of MSX-DOS 2 or Nextor (`DDOS_CALL`, `dregs_t`); `d_fop(DFOP_DRIVES)`; ESC reaches the application as `K_ESC`; the kind `DISK` |
 
 - **Checking the version:** an application that can do without a newer function may check
   `api_version()` before calling it.

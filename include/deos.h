@@ -130,13 +130,18 @@
  * API 23 (DeOSmsx 0.31) added d_undo: a history of changes for Undo and
  * Redo, 8 KB for each application in a segment of the system, freed when
  * the application ends. The application decides what a step holds.
+ * API 24 (DeOSmsx 0.32) added d_dos (a function of MSX-DOS or Nextor with
+ * the registers in a dregs_t, a disk error comes back as its code) and
+ * d_fop(DFOP_DRIVES): the drive icons again after a drive came or went.
+ * Since API 24 the application on top gets ESC too, as K_ESC (before, only
+ * after d_full); a menu or a dialog still takes it first.
  */
 #ifndef DEOS_H
 #define DEOS_H
 
 #include <stdint.h>
 
-#define API_VERSION 23
+#define API_VERSION 24
 #define DXA_HEAD    256         /* API 21: the information block before the image */
 
 /* d_time, d_settime (API 2) */
@@ -268,7 +273,8 @@ typedef struct {
 
 /* keys */
 #define K_BS        8
-#define K_ESC       0x1B        /* only after d_full: ESC gave the desktop back */
+#define K_ESC       0x1B        /* ESC (API 24; before, only after d_full: ESC gave
+                                   the desktop back) */
 #define K_RETURN    13
 #define K_RIGHT     0x1C
 #define K_LEFT      0x1D
@@ -321,6 +327,24 @@ typedef struct {
 #define DUNDO_UNDO  5
 #define DUNDO_REDO  6
 #define DUNDO_CLEAR 7
+
+/* d_dos (API 24): d_dos(DDOS_CALL, &r, function): an MSX-DOS 2 or Nextor
+   function (BDOS, C = function) with the registers in r, which come back
+   with what the function gave. The result is the error code (A), 0 =
+   done; a disk error does not stop DeOSmsx, it comes back as its code.
+   Pointers in r (a path, the transfer address) must be in 8000h-BFFFh, not
+   in the d_mem segment. For the functions of Nextor 78h-7Ch (_GDRVR, _GDLI,
+   _GPART, _CDRVR, _MAPDRV) the 64 bytes at HL go through a buffer of the
+   system (Nextor reaches only the primary mapper): give at most 64 bytes
+   there. IX and IY may not come back from MSX-DOS: to tell Nextor, call
+   _GDRVR (78h), which MSX-DOS 2 does not know (error DCh). After a drive came or went (Nextor _MAPDRV, the RAM
+   disk), d_fop(DFOP_DRIVES, "", "") shows the drive icons again and closes
+   the windows of a drive that is not there any more. */
+typedef struct {
+    uint16_t af, bc, de, hl, ix, iy;
+} dregs_t;
+#define DDOS_CALL   8
+#define DFOP_DRIVES 16
 
 /* the 4 colours of SCREEN 6 */
 #define C_DESK      0           /* grey-blue */
